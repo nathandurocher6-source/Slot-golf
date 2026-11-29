@@ -1,29 +1,8 @@
 import { PIXI, type LoadedAssets, type LoadedSprite } from 'pixi-svelte';
-import { bookEventAmountToBetAmountMultiplier } from 'utils-shared/amount';
 import { GOLF_FRAME_PANEL } from './golfAssets';
 
 export const studioTexture = (assets: LoadedAssets, name: string) =>
 	(assets[name] as LoadedSprite | undefined) ?? PIXI.Texture.EMPTY;
-
-export const isCelebrationWin = (amount: number) =>
-	bookEventAmountToBetAmountMultiplier(amount) > 1;
-
-export const getWinPresentation = (amount: number, isMax: boolean) => {
-	const multiple = bookEventAmountToBetAmountMultiplier(amount);
-	if (isMax || multiple >= 100000) {
-		return { banner: 'mega-win', duration: 2350, hold: 960 };
-	}
-	if (multiple >= 50) {
-		return { banner: 'mega-win', duration: 1700, hold: 700 };
-	}
-	if (multiple >= 15) {
-		return { banner: 'big-win', duration: 1240, hold: 560 };
-	}
-	if (multiple >= 5) {
-		return { banner: 'win', duration: 920, hold: 490 };
-	}
-	return { banner: 'win', duration: 660, hold: 360 };
-};
 
 type Layout = { x: number; y: number; width: number; height: number; scale: number };
 
@@ -74,7 +53,7 @@ export function warmStudioFont() {
 		name: STUDIO_FONT,
 		resolution: 1.5,
 		skipKerning: true,
-		chars: [[' ', '~'], 'ÀÂÇÉÈÊÎÔÙÛ€£¥₹₩₽×·  '],
+		chars: [[' ', '~'], 'ÀÂÇÉÈÊËÎÏÔŒÙÛÜŸàâçéèêëîïôœùûüÿÁÍÓÚÑáíóúñ¿¡€£¥₹₩₽×·…’  '],
 		style: {
 			fontFamily: 'Arial Black, system-ui, sans-serif',
 			fontSize: 44,

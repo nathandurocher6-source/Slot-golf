@@ -8,6 +8,7 @@ export const fetcher = (options: {
 
 	return (options.fetch ?? fetch)(endpoint, {
 		method,
+		signal: AbortSignal.timeout(15_000),
 		headers: {
 			'Content-Type': 'application/json',
 		},

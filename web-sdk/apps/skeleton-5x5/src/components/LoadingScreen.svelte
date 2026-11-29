@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '../i18n/practiceI18n';
 	import { onMount } from 'svelte';
 	import { OnHotkey } from 'components-shared';
 	import { BaseSprite, Container, PIXI } from 'pixi-svelte';
@@ -7,8 +8,26 @@
 	import { prepareSymbolTextures, warmMultiplierLabels } from '../game/symbolTextureCache';
 	import ScreenSprite from './ScreenSprite.svelte';
 	import StudioText from './StudioText.svelte';
+	import { getPracticeLayout } from '../game/practiceLayout';
+	import { loadPracticeDecor } from '../game/practiceDecor';
 
-	const { onloaded }: { onloaded: () => void } = $props();
+	const {
+		onloaded,
+		nativeScenery,
+		autoEnter = false,
+	}: { onloaded: () => void; nativeScenery: boolean; autoEnter?: boolean } = $props();
+	const nativeAssets = new Set([
+		'background',
+		'background-bonus',
+		'practice-platform',
+		'practice-contact-shadow',
+		'practice-platform-shadow',
+		'practice-platform-light',
+		'golfer-address',
+		'ball-dispenser',
+		'tee-socket',
+		'retractable-tee',
+	]);
 	const context = getContext();
 	const sizes = $derived(context.stateLayoutDerived.canvasSizes());
 	const assets = $derived(context.stateApp.loadedAssets);
@@ -27,13 +46,16 @@
 		prepareSymbolTextures(assets);
 		const labels = warmMultiplierLabels();
 		warmStudioFont();
-		const textures = Object.values(assets).filter(
-			(asset): asset is PIXI.Texture => asset instanceof PIXI.Texture,
-		);
+		const textures = Object.entries(assets)
+			.filter(([key]) => !nativeScenery || !nativeAssets.has(key))
+			.map(([, asset]) => asset)
+			.filter((asset): asset is PIXI.Texture => asset instanceof PIXI.Texture);
 		try {
+			if (getPracticeLayout(sizes).showDecor) await loadPracticeDecor(context.stateApp);
 			await context.stateApp.pixiApplication?.renderer.prepare?.upload([...textures, ...labels]);
 		} finally {
 			ready = true;
+			if (autoEnter) void enter();
 		}
 	});
 </script>
@@ -48,7 +70,7 @@
 	<BaseSprite texture={logo} anchor={0.5} {width} height={(width * logo.height) / logo.width} />
 	<StudioText
 		y={width * 0.35}
-		text={ready ? 'TAP TO PLAY' : 'LOADING'}
+		text={ready && !autoEnter ? t('TAP TO PLAY') : t('LOADING')}
 		tint={0xffe994}
 		size={Math.min(18, width * 0.056)}
 	/>

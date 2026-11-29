@@ -1,5 +1,6 @@
 """Bake small lighting passes from the prepared practice and reel-frame PNGs."""
 
+import json
 from pathlib import Path
 
 import numpy as np
@@ -64,8 +65,8 @@ def save_platform_light(platform):
 def save_portrait_platform(platform):
     # Open the turf surface toward the camera in portrait. Keep the front
     # fascia in its own band so the gold edge retains the original profile.
-    width, height = 768, 288
-    sections = ((0, 20, 23), (20, 96, 245), (96, 155, 20))
+    width, height = 1152, 330
+    sections = ((0, 20, 27), (20, 96, 278), (96, 155, 25))
     deck = Image.new('RGBA', (width, height))
     y = 0
     for start, end, rows in sections:
@@ -73,7 +74,7 @@ def save_portrait_platform(platform):
         deck.paste(section.resize((width, rows), Image.Resampling.LANCZOS), (0, y))
         y += rows
     deck = deck.transform(
-        deck.size, Image.Transform.QUAD, (-73, 0, 0, height, width, height, width + 73, 0),
+        deck.size, Image.Transform.QUAD, (-102, 0, 0, height, width, height, width + 102, 0),
         Image.Resampling.BICUBIC,
     )
     pixels = np.array(deck)
@@ -90,7 +91,7 @@ def save_reel_recess():
     # and above the printed felt without touching the brass or clipping the tiles.
     left, right, top, bottom = 0.055, 0.945, 0.181, 0.907
     opening = (x >= left) & (x <= right) & (y >= top) & (y <= bottom)
-    shade = (0.57 * np.exp(-np.maximum(0, y - top) / 0.025)
+    shade = (0.61 * np.exp(-np.maximum(0, y - top) / 0.025)
              + 0.47 * np.exp(-np.maximum(0, x - left) / 0.013)
              + 0.33 * np.exp(-np.maximum(0, right - x) / 0.014)
              + 0.32 * np.exp(-np.maximum(0, bottom - y) / 0.016))
@@ -102,12 +103,39 @@ def save_reel_recess():
              | ((x >= 0.045) & (x <= 0.955) & (y >= 0.150) & (y <= 0.181)))
     pixels = np.asarray(frame, dtype=np.float32) / 255
     luminance = pixels[:, :, :3].mean(axis=-1)
-    reflection = rails * pixels[:, :, 3] * luminance * (0.39 - 0.23 * x)
+    reflection = rails * pixels[:, :, 3] * luminance * (0.44 - 0.26 * x)
     reflection *= np.clip((y - 0.15) / 0.011, 0, 1)
     recess = Image.new('RGBA', frame.size)
     recess = plot_pass(recess, (6, 22, 16), shade)
     recess = plot_pass(recess, (248, 218, 156), reflection)
+    cutout = reel_opening_mask(recess.size)
+    recess.putalpha(ImageChops.multiply(recess.getchannel('A'), cutout))
     recess.save(PRACTICE / 'reel_recess.png', optimize=True)
+
+
+
+def reel_opening_mask(size, inverted=False):
+    points_file = ASSETS.parents[2] / 'src/game/reelOpening.json'
+    points = json.loads(points_file.read_text())
+    # Use the same coordinates as the Pixi reel mask, with supersampling for the bevel.
+    scale = 3
+    width, height = size
+    outside = 255 if inverted else 0
+    cutout = Image.new('L', (width * scale, height * scale), outside)
+    ImageDraw.Draw(cutout).polygon(
+        [(x * width * scale / 1254, y * height * scale / 1254) for x, y in points],
+        fill=255 - outside,
+    )
+    return cutout.resize(size, Image.Resampling.LANCZOS)
+
+
+def save_reel_rim():
+    with Image.open(ASSETS / 'course/board-frame.png') as master:
+        frame = master.convert('RGBA')
+    alpha = ImageChops.multiply(frame.getchannel('A'), reel_opening_mask(frame.size, inverted=True))
+    frame.putalpha(alpha)
+    frame.paste((0, 0, 0, 0), mask=alpha.point(lambda opacity: 255 if opacity == 0 else 0))
+    frame.save(ASSETS / 'course/reel-rim.png', optimize=True)
 
 
 def save_ambient_birds():
@@ -129,6 +157,7 @@ def main():
     save_ground_shadows(platform)
     save_platform_light(platform)
     save_reel_recess()
+    save_reel_rim()
     save_ambient_birds()
 
 

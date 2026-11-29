@@ -2,10 +2,12 @@
 	import { onMount, onDestroy } from 'svelte';
 
 	import { getContextEventEmitter } from 'utils-event-emitter';
+	import { stateModal } from 'state-shared';
 
 	import type { EmitterEventHotKey } from '../types';
 
 	const context = getContextEventEmitter<EmitterEventHotKey>();
+	const { guardSpace = false }: { guardSpace?: boolean } = $props();
 	const PREVENT_DEFAULT_KEYS = ['Space', 'ArrowUp', 'ArrowDown'];
 	const EXCLUDED_TAGS = ['input', 'textarea', 'select'];
 
@@ -15,6 +17,13 @@
 	function handleKeydown(e: KeyboardEvent) {
 		if (getValidElement(e)) {
 			const isSpace = e.key === ' ';
+			if (isSpace && guardSpace) {
+				if (stateModal.modal || (e.target instanceof Element && e.target.closest('button, a, [role="button"]'))) return;
+				if (e.repeat) {
+					e.preventDefault();
+					return;
+				}
+			}
 			const key = isSpace ? 'Space' : e.key;
 			if (PREVENT_DEFAULT_KEYS.includes(key)) e.preventDefault();
 			if (key) context.eventEmitter.broadcast({ type: 'hotKey', key, action: 'keyDown' });

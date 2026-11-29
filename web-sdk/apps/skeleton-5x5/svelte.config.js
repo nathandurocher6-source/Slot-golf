@@ -5,16 +5,22 @@ import { rm } from 'node:fs/promises';
 const appConfig = config();
 const staticAdapter = appConfig.kit.adapter;
 const obsoleteExportAssets = [
+	'.DS_Store',
 	'favicon.svg',
 	'loader.gif',
 	'stake-engine-loader.gif',
+	'assets/.DS_Store',
 	'assets/fonts',
 	'assets/spines',
 	'assets/sprites',
+	'assets/birdie-breakout/.DS_Store',
 	'assets/birdie-breakout/characters',
+	'assets/birdie-breakout/symbols/multiplier.png',
 	'assets/birdie-breakout/course/background.png',
 	'assets/birdie-breakout/course/background-bonus.png',
 	'assets/birdie-breakout/practice/contact_shadow.png',
+	'assets/birdie-breakout/practice/platform_portrait.png',
+	'assets/birdie-breakout/ui/.DS_Store',
 	'assets/birdie-breakout/ui/bottom-bar.png',
 	'assets/birdie-breakout/ui/spin-ball.png',
 ];

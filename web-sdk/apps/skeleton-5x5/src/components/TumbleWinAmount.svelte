@@ -13,18 +13,18 @@
 </script>
 
 <script lang="ts">
+	import { t } from '../i18n/practiceI18n';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { Tween } from 'svelte/motion';
-	import { backOut, cubicOut } from 'svelte/easing';
+	import { cubicOut } from 'svelte/easing';
 	import { Container, BaseSprite, PIXI } from 'pixi-svelte';
 	import { FadeContainer } from 'components-pixi';
 	import { stateBet } from 'state-shared';
 	import { onDestroy } from 'svelte';
 	import { animationDelay } from '../game/animationDelay';
-	import { bookEventAmountToCurrencyString } from 'utils-shared/amount';
+	import { formatBookReturn } from '../game/roundDisplay.svelte';
 	import StudioText from './StudioText.svelte';
 	import { getContext } from '../game/context';
-	import { isCelebrationWin } from '../game/studioVisuals';
 	import { getPracticeLayout } from '../game/practiceLayout';
 
 	const context = getContext();
@@ -41,20 +41,15 @@
 	let equation = $state<{ base: number; multiplier: number }>();
 	let animation: AbortController | undefined;
 	const displayed = new Tween(0);
-	const bounce = new Tween(1);
 
 	function updateDisplay(value: number, duration: number) {
 		void displayed.set(value, { duration: reduceMotion.current ? 0 : duration, easing: cubicOut });
-		if (reduceMotion.current) return;
-		void bounce.set(isCelebrationWin(value) ? 0.91 : 0.96, { duration: 0 });
-		void bounce.set(1, { duration: 200, easing: backOut });
 	}
 
 	function hide() {
 		animation?.abort();
 		animation = undefined;
 		show = false;
-		void bounce.set(1, { duration: 0 });
 	}
 
 	function clear() {
@@ -76,7 +71,6 @@
 			amount = event.amount;
 			if (event.baseAmount && event.multiplier && event.multiplier > 1) {
 				equation = { base: event.baseAmount, multiplier: event.multiplier };
-				context.eventEmitter.broadcast({ type: 'soundOnce', name: 'sfx_multiplier_update' });
 				if (!(await animationDelay(stateBet.isTurbo ? 500 : 950, signal))) return;
 			}
 			equation = undefined;
@@ -89,7 +83,7 @@
 
 {#if amount > 0}
 	<FadeContainer {show} {x} {y} duration={145} label="Cluster payout plaque">
-		<Container scale={bounce.current}>
+		<Container>
 			<BaseSprite
 				texture={PIXI.Texture.WHITE}
 				tint={0x183826}
@@ -99,19 +93,19 @@
 				{height}
 			/>
 			<StudioText
-				text={equation ? 'MULTIPLIER' : 'CLUSTER WIN'}
+				text={t(equation ? 'MULTIPLIER' : 'CLUSTER RETURN')}
 				y={-height * 0.2}
 				size={Math.min(10, height * 0.3)}
 				tint={0xd2ecaa}
 			/>
 			<StudioText
 				text={equation
-					? `${bookEventAmountToCurrencyString(equation.base)} × ${equation.multiplier}`
-					: bookEventAmountToCurrencyString(Math.round(displayed.current))}
+					? `${formatBookReturn(equation.base)} × ${equation.multiplier}`
+					: formatBookReturn(Math.round(displayed.current))}
 				y={height * 0.18}
 				size={Math.min(18, height * 0.48)}
 				maxWidth={width * 0.83}
-				tint={isCelebrationWin(amount) ? 0xffdb71 : 0xfff6dd}
+				tint={0xfff6dd}
 			/>
 		</Container>
 	</FadeContainer>

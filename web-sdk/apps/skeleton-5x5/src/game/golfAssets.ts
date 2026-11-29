@@ -12,14 +12,13 @@ export const GOLF_SYMBOL_ART = {
 	L5: 'l5-10',
 	W: 'wild',
 	S: 'scatter',
-	M: 'multiplier',
+	M: 'golf-ball',
 } as const satisfies Record<SymbolName, string>;
 
 const practiceFiles: Record<string, string> = {
 	background: 'background_day',
 	'background-bonus': 'background_freespins',
 	'practice-platform': 'practice_platform',
-	'practice-platform-portrait': 'platform_portrait',
 	'practice-contact-shadow': 'depth_contact_shadow',
 	'practice-platform-shadow': 'platform_cast_shadow',
 	'practice-platform-light': 'platform_light',
@@ -34,6 +33,7 @@ const practiceFiles: Record<string, string> = {
 
 const folders: Record<string, string> = {
 	'board-frame': 'course',
+	'reel-rim': 'course',
 	mascot: 'characters',
 	'decor-cart': 'characters',
 	...Object.fromEntries(Object.values(GOLF_SYMBOL_ART).map((name) => [name, 'symbols'])),

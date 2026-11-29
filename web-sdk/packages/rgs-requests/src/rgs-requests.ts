@@ -2,6 +2,8 @@ import { API_AMOUNT_MULTIPLIER } from 'constants-shared/bet';
 import { rgsFetcher } from 'rgs-fetcher';
 
 export * from './types';
+export * from './playerError';
+export * from './shouldCloseRound';
 
 export const requestAuthenticate = async (options: {
 	sessionID: string;
@@ -13,7 +15,6 @@ export const requestAuthenticate = async (options: {
 		url: '/wallet/authenticate',
 		variables: {
 			sessionID: options.sessionID,
-			language: options.language,
 		},
 	});
 
@@ -34,6 +35,13 @@ export const requestEndRound = async (options: {
 
 	return data;
 };
+
+export const requestBalance = (options: { sessionID: string; rgsUrl: string }) =>
+	rgsFetcher.post({
+		rgsUrl: options.rgsUrl,
+		url: '/wallet/balance',
+		variables: { sessionID: options.sessionID },
+	});
 
 export const requestEndEvent = async (options: {
 	sessionID: string;
@@ -64,9 +72,8 @@ export const requestBet = async (options: {
 		url: '/wallet/play',
 		variables: {
 			mode: options.mode,
-			currency: options.currency,
 			sessionID: options.sessionID,
-			amount: options.amount * API_AMOUNT_MULTIPLIER,
+			amount: Math.round(options.amount * API_AMOUNT_MULTIPLIER),
 		},
 	});
 
@@ -83,7 +90,7 @@ export const requestReplay = async (options: {
 	const data = await rgsFetcher.get({
 		rgsUrl: options.rgsUrl,
 		// @ts-ignore TODO: update the schema.ts
-		url: `/bet/replay/${options.game}/${options.version}/${options.mode}/${options.event}`,
+		url: `/bet/replay/${[options.game, options.version, options.mode, options.event].map(encodeURIComponent).join('/')}`,
 	});
 
 	return data;

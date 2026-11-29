@@ -1,19 +1,25 @@
 <script lang="ts">
+	import { t } from '../i18n/practiceI18n';
 	import { onMount } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { Tween } from 'svelte/motion';
-	import { backOut, cubicOut } from 'svelte/easing';
+	import { backOut } from 'svelte/easing';
 	import { Container } from 'pixi-svelte';
 	import { OnHotkey } from 'components-shared';
 	import { stateBet } from 'state-shared';
-	import { bookEventAmountToCurrencyString } from 'utils-shared/amount';
+	import { formatBookReturn, formatRoundUnits, roundDisplay } from '../game/roundDisplay.svelte';
 	import { getContext } from '../game/context';
 	import { getFrameOnScreen } from '../game/studioVisuals';
 	import ScreenSprite from './ScreenSprite.svelte';
 	import StudioCard from './StudioCard.svelte';
 
-	type Props = { type: 'intro' | 'result'; amount: number; oncomplete: () => void };
-	const { type, amount, oncomplete }: Props = $props();
+	type Props = {
+		type: 'intro' | 'result';
+		amount: number;
+		detail?: string;
+		oncomplete: () => void;
+	};
+	const { type, amount, detail, oncomplete }: Props = $props();
 	const context = getContext();
 	const reduceMotion = new MediaQuery('(prefers-reduced-motion: reduce)');
 	const sizes = $derived(context.stateLayoutDerived.canvasSizes());
@@ -25,8 +31,7 @@
 	);
 
 	const width = $derived(Math.min(520, sizes.width - 20, sizes.height * 1.3));
-	const scale = new Tween(0.82);
-	const count = new Tween(0);
+	const scale = new Tween(type === 'intro' ? 0.82 : 1);
 	let complete = false;
 
 	const finish = () => {
@@ -49,17 +54,12 @@
 					: isAuto
 						? 1000
 						: 3000;
-		void scale.set(1, { duration: reduceMotion.current ? 0 : 190, easing: backOut });
-		if (type === 'result')
-			void count.set(amount, {
-				duration: reduceMotion.current ? 0 : duration * 0.62,
-				easing: cubicOut,
-			});
+		if (type === 'intro')
+			void scale.set(1, { duration: reduceMotion.current ? 0 : 190, easing: backOut });
 		const timer = setTimeout(finish, duration);
 		return () => {
 			clearTimeout(timer);
 			void scale.set(scale.current, { duration: 0 });
-			void count.set(count.current, { duration: 0 });
 		};
 	});
 </script>
@@ -79,11 +79,13 @@
 >
 	<StudioCard
 		{width}
-		title={type === 'intro' ? 'FREE SPINS' : 'FREE SPINS COMPLETE'}
+		title={t(type === 'intro' ? 'FREE SPINS' : 'FREE SPINS COMPLETE')}
 		value={type === 'intro'
 			? `${amount}`
-			: bookEventAmountToCurrencyString(Math.round(count.current))}
-		detail={type === 'intro' ? 'WITH PROGRESSIVE MULTIPLIERS' : 'TOTAL FREE SPINS WIN'}
-		prompt="TAP TO CONTINUE"
+			: roundDisplay.receipt
+				? formatRoundUnits(roundDisplay.receipt.payout)
+				: formatBookReturn(amount)}
+		detail={t(type === 'intro' ? 'WITH PROGRESSIVE MULTIPLIERS' : (detail ?? 'TOTAL ROUND RETURN'))}
+		prompt={t('TAP TO CONTINUE')}
 	/>
 </Container>

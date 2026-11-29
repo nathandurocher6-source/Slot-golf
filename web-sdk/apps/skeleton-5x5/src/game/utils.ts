@@ -1,5 +1,5 @@
 import _ from 'lodash';
-import { stateBet } from 'state-shared';
+import { stateBet, stateBetDerived, stateUrlDerived } from 'state-shared';
 import { createPlayBookUtils } from 'utils-book';
 import { createGetEmptyPaddedBoard } from 'utils-slots';
 
@@ -8,13 +8,19 @@ import { eventEmitter } from './eventEmitter';
 import type { Bet, BookEventOfType } from './typesBookEvent';
 import { bookEventHandlerMap } from './bookEventHandlerMap';
 import type { RawSymbol, SymbolState } from './types';
+import { beginRoundDisplay, roundDisplay } from './roundDisplay.svelte';
 
 // general utils
 export const { getEmptyBoard } = createGetEmptyPaddedBoard({ reelsDimensions: BOARD_DIMENSIONS });
 export const { playBookEvent, playBookEvents } = createPlayBookUtils({ bookEventHandlerMap });
 export const playBet = async (bet: Bet) => {
 	stateBet.winBookEventAmount = 0;
+	beginRoundDisplay(bet);
 	await playBookEvents(bet.state);
+	if (!roundDisplay.settled) await eventEmitter.broadcastAsync({ type: 'roundResult' });
+	if (!stateUrlDerived.replay() && stateBetDerived.activeBetMode()?.type === 'buy') {
+		stateBet.activeBetModeKey = 'base';
+	}
 	eventEmitter.broadcast({ type: 'stopButtonEnable' });
 };
 

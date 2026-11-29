@@ -18,9 +18,8 @@
 	import { stateBetDerived } from 'state-shared';
 	import { SECOND } from 'constants-shared/time';
 	import { FadeContainer } from 'components-pixi';
-	import { bookEventAmountToCurrencyString } from 'utils-shared/amount';
+	import { formatBookReturn } from '../game/roundDisplay.svelte';
 	import { SYMBOL_SIZE } from '../game/constants';
-	import { isCelebrationWin } from '../game/studioVisuals';
 
 	type Props = { win: Win };
 
@@ -42,7 +41,7 @@
 
 	onMount(async () => {
 		const timeScale = stateBetDerived.timeScale() || 1;
-		const totalDuration = (SECOND * (isCelebrationWin(props.win.result) ? 0.82 : 0.53)) / timeScale;
+		const totalDuration = (SECOND * (props.win.result > 100 ? 0.82 : 0.53)) / timeScale;
 
 		// Pop-in scale animation
 		scale.set(1.28, { duration: 110 / timeScale, easing: backOut }).then(() => {
@@ -81,7 +80,7 @@
 		/>
 		<StudioText
 			y={1}
-			text={bookEventAmountToCurrencyString(props.win.result)}
+			text={formatBookReturn(props.win.result)}
 			size={15}
 			maxWidth={PILL_WIDTH * 0.83}
 			tint={0xffea79}

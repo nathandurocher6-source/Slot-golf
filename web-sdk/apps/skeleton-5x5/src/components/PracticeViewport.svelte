@@ -7,6 +7,7 @@
 	onMount(() => {
 		const app = stateApp.pixiApplication;
 		if (!app) return;
+		app.canvas.setAttribute('data-practice-game', '');
 		app.resizeTo = null;
 		return watchPracticeViewport((width, height) => {
 			const { renderer } = app;

@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { BaseSprite, Container, PIXI } from 'pixi-svelte';
+	import { Container, PIXI } from 'pixi-svelte';
 	import { getContext } from '../game/context';
 	import { PRACTICE_ART } from '../game/practiceLayout';
 	import type { PracticeLighting } from '../game/practiceLighting';
 	import { PRACTICE_PLANES } from '../game/practicePlanes';
 	import { studioTexture } from '../game/studioVisuals';
+	import ScenerySprite from './ScenerySprite.svelte';
 
 	type Props = {
 		x: number;
@@ -13,8 +14,10 @@
 		maxWidth: number;
 		maxHeight: number;
 		lighting: PracticeLighting;
+		native: boolean;
+		warm: boolean;
 	};
-	const { x, floor, maxWidth, maxHeight, lighting }: Props = $props();
+	const { x, floor, maxWidth, maxHeight, lighting, native, warm }: Props = $props();
 	const { stateApp } = getContext();
 	const assets = stateApp.loadedAssets;
 	const golfer = studioTexture(assets, 'golfer-address');
@@ -55,14 +58,31 @@
 	};
 	const stationWidth = socketCenter.x + socketWidth * (1 - PRACTICE_ART.socket.holeX);
 	const scale = $derived(Math.max(0, Math.min(maxWidth / stationWidth, maxHeight / height)));
+	const projection = $derived(native ? { x, y: floor, scale } : undefined);
 </script>
 
 <Container {x} y={floor} {scale} zIndex={PRACTICE_PLANES.props} label="GolferStation">
 	{@render shoeShadow(0.45, 0.953, 0.31, 'Rear shoe contact shadow')}
 	{@render shoeShadow(0.141, 0.99, 0.32, 'Front shoe contact shadow')}
-	<BaseSprite texture={golfer} label="Golfer at address" y={golferTop} tint={lighting.scenery} />
-	<BaseSprite
+	<ScenerySprite
+		{native}
+		{projection}
+		texture={golfer}
+		asset="golfer-address"
+		{warm}
+		x={0}
+		width={golfer.width}
+		{height}
+		label="Golfer at address"
+		y={golferTop}
+		tint={lighting.scenery}
+	/>
+	<ScenerySprite
+		{native}
+		{projection}
 		texture={socket}
+		asset="tee-socket"
+		{warm}
 		label="Tee socket"
 		tint={lighting.scenery}
 		anchor={{ x: PRACTICE_ART.socket.holeX, y: PRACTICE_ART.socket.holeY }}
@@ -71,8 +91,13 @@
 		width={socketWidth}
 		height={socketHeight}
 	/>
-	<BaseSprite
+	<ScenerySprite
+		{native}
+		{projection}
 		texture={exposedTee}
+		asset="retractable-tee"
+		{warm}
+		cropHeight={PRACTICE_ART.tee.exposed}
 		label="Retractable tee"
 		tint={lighting.scenery}
 		anchor={{ x: PRACTICE_ART.tee.shaftX, y: 1 }}
@@ -81,8 +106,12 @@
 		width={teeWidth}
 		height={teeHeight}
 	/>
-	<BaseSprite
+	<ScenerySprite
+		{native}
+		{projection}
 		texture={ball}
+		asset="golf-ball"
+		{warm}
 		label="Ball on tee"
 		tint={lighting.scenery}
 		anchor={{ x: 0.5, y: 1 }}
@@ -94,15 +123,19 @@
 </Container>
 
 {#snippet shoeShadow(x: number, y: number, width: number, label: string)}
-	<BaseSprite
+	<ScenerySprite
+		{native}
+		{projection}
 		texture={shadow}
+		asset="practice-contact-shadow"
+		shadow
 		{label}
 		anchor={0.5}
 		x={golfer.width * x}
 		y={golferTop + height * y}
 		width={golfer.width * width}
-		height={height * 0.044}
+		height={height * 0.04}
 		tint={lighting.contact}
-		alpha={0.86 * lighting.shadowStrength}
+		alpha={0.91 * lighting.shadowStrength}
 	/>
 {/snippet}

@@ -1,11 +1,16 @@
 <script lang="ts">
-	import { stateBet, stateModal } from 'state-shared';
+	import { stateBet, stateMeta, stateModal, stateUrlDerived } from 'state-shared';
+	import { t, practiceLocale } from '../i18n/practiceI18n';
+	import { branding } from '../game/branding';
+	import { numberToCurrencyString } from 'utils-shared/amount';
 	import { getSymbolImageUrl } from '../game/golfAssets';
 
 	type Tab = 'payouts' | 'features' | 'rules';
 	let activeTab = $state<Tab>('payouts');
 
-	const baseBet = $derived(stateBet.betAmount || 1);
+	const baseBet = $derived(stateBet.betAmount);
+	const boosterCost = $derived(stateMeta.betModeMeta?.bonus_booster?.costMultiplier ?? 3);
+	const bonusCost = $derived(stateMeta.betModeMeta?.bonus_buy?.costMultiplier ?? 100);
 
 	const closeModal = () => {
 		stateModal.modal = null;
@@ -158,10 +163,13 @@
 		},
 	] as const;
 
-	const formatCash = (mult: number) => {
-		const val = mult * baseBet;
-		return `$${val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-	};
+	const formatCash = (mult: number) => numberToCurrencyString(mult * baseBet);
+	const cap = $derived(new Intl.NumberFormat(practiceLocale()).format(100_000));
+	const rtp = $derived(
+		new Intl.NumberFormat(practiceLocale(), { style: 'percent', minimumFractionDigits: 2 }).format(
+			0.96,
+		),
+	);
 </script>
 
 <div class="modal-card">
@@ -169,9 +177,11 @@
 	<div class="modal-header">
 		<div class="modal-title-row">
 			<div class="modal-title-wrap">
-				<h2 class="modal-title">PRACTICE PANIC! — RULES & PAYOUTS</h2>
+				<h2 class="modal-title">
+					PRACTICE PANIC! — {t('RULES & PAYOUTS')}
+				</h2>
 			</div>
-			<button class="modal-close-btn" onclick={closeModal} title="Close paytable">✕</button>
+			<button class="modal-close-btn" onclick={closeModal} title={t('Close rules')}>✕</button>
 		</div>
 
 		<!-- Tab Navigation Bar -->
@@ -181,21 +191,21 @@
 				class:active={activeTab === 'payouts'}
 				onclick={() => (activeTab = 'payouts')}
 			>
-				Payouts
+				{t('Payouts')}
 			</button>
 			<button
 				class="tab-btn"
 				class:active={activeTab === 'features'}
 				onclick={() => (activeTab = 'features')}
 			>
-				Bonus & Symbols
+				{t('Bonus & Symbols')}
 			</button>
 			<button
 				class="tab-btn"
 				class:active={activeTab === 'rules'}
 				onclick={() => (activeTab = 'rules')}
 			>
-				Game Rules
+				{t('Game Rules')}
 			</button>
 		</div>
 	</div>
@@ -205,22 +215,24 @@
 		{#if activeTab === 'payouts'}
 			<!-- Current Bet Scaler Banner -->
 			<div class="bet-scaler-banner">
-				<span>Payouts shown for your current bet of <strong>${baseBet.toFixed(2)} USD</strong></span
+				<span
+					>{t('Payouts shown for your current bet of')}
+					<strong>{formatCash(1)}</strong></span
 				>
 			</div>
 
 			<!-- High Paying Symbols -->
 			<section class="section-block">
-				<h3 class="section-title">HIGH-PAYING SYMBOLS</h3>
+				<h3 class="section-title">{t('HIGH-PAYING SYMBOLS')}</h3>
 				<div class="symbols-grid high-grid">
 					{#each highSymbols as sym}
 						<div class="symbol-card">
 							<div class="symbol-thumb-wrap">
-								<img src={getSymbolImageUrl(sym.id)} alt={sym.name} class="symbol-img" />
+								<img src={getSymbolImageUrl(sym.id)} alt={t(sym.name)} class="symbol-img" />
 							</div>
 							<div class="symbol-info">
-								<span class="sym-name" style="color: {sym.color};">{sym.name}</span>
-								<span class="sym-sub">{sym.subtitle}</span>
+								<span class="sym-name" style="color: {sym.color};">{t(sym.name)}</span>
+								<span class="sym-sub">{t(sym.subtitle)}</span>
 							</div>
 							<div class="payout-list">
 								{#each sym.tiers as tier}
@@ -237,16 +249,16 @@
 
 			<!-- Low Paying Symbols -->
 			<section class="section-block">
-				<h3 class="section-title">LOW-PAYING SYMBOLS</h3>
+				<h3 class="section-title">{t('LOW-PAYING SYMBOLS')}</h3>
 				<div class="symbols-grid low-grid">
 					{#each lowSymbols as sym}
 						<div class="symbol-card">
 							<div class="symbol-thumb-wrap low-thumb">
-								<img src={getSymbolImageUrl(sym.id)} alt={sym.name} class="symbol-img" />
+								<img src={getSymbolImageUrl(sym.id)} alt={t(sym.name)} class="symbol-img" />
 							</div>
 							<div class="symbol-info">
-								<span class="sym-name" style="color: {sym.color};">{sym.name}</span>
-								<span class="sym-sub">{sym.subtitle}</span>
+								<span class="sym-name" style="color: {sym.color};">{t(sym.name)}</span>
+								<span class="sym-sub">{t(sym.subtitle)}</span>
 							</div>
 							<div class="payout-list">
 								{#each sym.tiers as tier}
@@ -261,111 +273,172 @@
 				</div>
 			</section>
 		{:else if activeTab === 'features'}
-			<!-- Special Symbols -->
 			<section class="section-block">
-				<h3 class="section-title">SPECIAL SYMBOLS</h3>
+				<h3 class="section-title">{t('SPECIAL SYMBOLS')}</h3>
 				<div class="specials-grid">
-					<!-- Wild: Championship Trophy -->
 					<div class="special-card">
 						<div class="symbol-thumb-wrap special-thumb">
-							<img src={getSymbolImageUrl('W')} alt="Wild trophy" class="symbol-img" />
+							<img src={getSymbolImageUrl('W')} alt="" class="symbol-img" />
 						</div>
 						<div class="special-desc">
-							<h4>WILD TROPHY (W)</h4>
+							<h4>{t('WILD TROPHY (W)')}</h4>
 							<p>
-								The gold trophy substitutes for every regular paying symbol to complete or extend
-								winning clusters on the 5×5 grid.
+								{t(
+									'The gold trophy substitutes for every regular symbol to complete or extend winning clusters on the 5×5 grid.',
+								)}
 							</p>
 						</div>
 					</div>
-
-					<!-- Scatter: Golf flag -->
 					<div class="special-card">
 						<div class="symbol-thumb-wrap special-thumb">
-							<img src={getSymbolImageUrl('S')} alt="Scatter flag" class="symbol-img" />
+							<img src={getSymbolImageUrl('S')} alt="" class="symbol-img" />
 						</div>
 						<div class="special-desc">
-							<h4>SCATTER FLAG (S)</h4>
-							<p>Land at least three Scatter flags anywhere on the grid to trigger Free Spins.</p>
+							<h4>{t('SCATTER FLAG (S)')}</h4>
+							<p>
+								{t('Land at least three Scatter flags anywhere on the grid to trigger Free Spins.')}
+							</p>
 							<ul>
-								<li><strong>3 Scatters</strong> award 10 Free Spins</li>
-								<li><strong>4 Scatters</strong> award 12 Free Spins</li>
-								<li><strong>5+ Scatters</strong> award 15 Free Spins</li>
+								{#each [[3, 10], [4, 12], ['5+', 15]] as [count, spins]}<li>
+										{t('{count} Scatters award {spins} Free Spins', { count, spins })}
+									</li>{/each}
 							</ul>
 							<p>
-								<strong>Retrigger</strong> Land at least three Scatters during the bonus to add
-								<strong>5 Free Spins</strong>.
+								{t(
+									'Retrigger. During Free Spins, 3 Scatters add 5 spins, 4 add 8, and 5 or more add 10.',
+								)}
 							</p>
 						</div>
 					</div>
-
-					<!-- Multiplier: Golden Energy Golf Ball -->
 					<div class="special-card">
 						<div class="symbol-thumb-wrap special-thumb">
-							<img src={getSymbolImageUrl('M')} alt="Multiplier ball" class="symbol-img" />
-							<span class="multiplier-example">x50</span>
+							<img src={getSymbolImageUrl('M')} alt="" class="symbol-img" />
+							<span class="multiplier-example">×50</span>
 						</div>
 						<div class="special-desc">
-							<h4>MULTIPLIER BALL (M)</h4>
-							<p>Golden golf balls carry one of these multipliers.</p>
+							<h4>{t('MULTIPLIER BALL (M)')}</h4>
+							<p>{t('White golf balls carry one of these multipliers.')}</p>
 							<ul>
-								<li>x2, x3, x4, x5</li>
-								<li>x10, x15, x25</li>
-								<li>x50, x100, x250, x500, x1000</li>
+								<li>×2, ×3, ×4, ×5</li>
+								<li>×10, ×15, ×25</li>
+								<li>×50, ×100, ×250, ×500, ×1000</li>
 							</ul>
 							<p>
-								<strong>Base Game</strong> Visible multipliers are added together and applied to the
-								total spin win.
+								{t(
+									"Base game. When a spin has a winning cluster, add the visible ball values at the end of the cascades and apply that total to the spin's cluster return.",
+								)}
 							</p>
 							<p>
-								<strong>Free Spins</strong> Multipliers are added to the
-								<strong>global multiplier</strong>, which carries over between spins in the bonus.
+								{t(
+									'Free Spins. The global multiplier starts at ×1. On a winning spin, visible ball values at the end of its cascades increase the global multiplier, which applies to the spin return and carries over to the next Free Spin.',
+								)}
 							</p>
 						</div>
 					</div>
 				</div>
 			</section>
 		{:else if activeTab === 'rules'}
-			<!-- Technical Rules & Specifications -->
 			<section class="section-block">
-				<h3 class="section-title">GAME SPECIFICATIONS</h3>
+				<h3 class="section-title">{t('GAME SPECIFICATIONS')}</h3>
 				<div class="specs-grid">
 					<div class="spec-box">
-						<span class="label">GRID</span>
-						<span class="val">5×5 Cluster Pays</span>
+						<span class="label">{t('GRID')}</span><span class="val">{t('5×5 Cluster Pays')}</span>
 					</div>
 					<div class="spec-box">
-						<span class="label">THEORETICAL RTP</span>
-						<span class="val highlight-green">96.00%</span>
+						<span class="label">{t('RTP IN EACH MODE')}</span><span class="val highlight-green"
+							>{rtp}</span
+						>
 					</div>
 					<div class="spec-box">
-						<span class="label">MAX WIN</span>
-						<span class="val highlight-gold">100,000× Bet</span>
+						<span class="label">{t('MAX WIN IN EACH MODE')}</span><span class="val highlight-gold"
+							>{t('{value}× Base Bet', { value: cap })}</span
+						>
 					</div>
 					<div class="spec-box">
-						<span class="label">VOLATILITY</span>
-						<span class="val highlight-orange">Very High</span>
+						<span class="label">{t('VOLATILITY')}</span><span class="val highlight-orange"
+							>{t('Very High')}</span
+						>
 					</div>
 				</div>
-
 				<div class="rules-text">
 					<p>
-						<strong>Tumbles</strong> Five or more matching symbols connected horizontally or vertically
-						form a winning cluster. The winning symbols disappear. Symbols above drop, and new symbols
-						fill the gaps.
+						{t(
+							'Tumbles. Five or more matching symbols connected horizontally or vertically form a winning cluster. The winning symbols disappear. Symbols above drop, and new symbols fill the gaps.',
+						)}
 					</p>
 					<p>
-						<strong>Caddie Booster (3× Bet)</strong> Triples your chance of landing Scatter flags and
-						entering Free Spins.
+						<strong
+							>{t('CADDIE BOOSTER')} ({t('{value}× Base Bet', { value: boosterCost })}).</strong
+						>
+						{t(
+							'Activate it before a spin to increase the frequency of Free Spins. The total cost per spin is shown in the controls.',
+						)}
 					</p>
 					<p>
-						<strong>Championship Bonus Buy (100× Bet)</strong> Starts Free Spins with at least three
-						guaranteed Scatters.
+						<strong
+							>{t('CHAMPIONSHIP BONUS BUY')} ({t('{value}× Base Bet', {
+								value: bonusCost,
+							})}).</strong
+						>
+						{t('Starts Free Spins with at least three guaranteed Scatters.')}
 					</p>
 					<p>
-						<strong>Max Win (100,000× Bet)</strong> The round ends immediately when the total reaches
-						100,000 times the bet, and the maximum win is credited.
+						<strong>{t('MAX WIN')}.</strong>
+						{t(
+							'The round ends immediately when the total reaches {value} times the base bet, and the maximum win is added to the balance.',
+							{ value: cap },
+						)}
 					</p>
+					<p>
+						{t(
+							'General disclaimer. Malfunction voids all wins and plays. A consistent internet connection is required. Reload the game after a disconnection to finish any uncompleted rounds. Expected return is calculated over many plays. This display is illustrative and does not represent a physical device. Wins are settled according to the amount received from the Remote Game Server. TM and © 2026 Engine.',
+						)}
+					</p>
+					<h3>{t('CONTROLS')}</h3>
+					<ul>
+						<li>
+							{t(
+								'{spin} starts a round. Space does the same where enabled. {stop} skips the remaining reel animation where permitted.',
+								{ spin: t('SPIN'), stop: t('STOP') },
+							)}
+						</li>
+						<li>
+							{t(
+								'− / + choose the previous or next available bet. Select the amount to open the full list.',
+							)}
+						</li>
+						<li>{t('TURBO speeds up the display when available.')}</li>
+						<li>
+							{t(
+								'{auto} opens the round count and stop limits. Confirm the settings to start. Select {stop} to stop the series.',
+								{ auto: t('AUTO PLAY'), stop: t('Stop auto play') },
+							)}
+						</li>
+						<li>
+							{t(
+								'BONUS opens the feature menu. On desktop, use the ball dispenser. Review the cost and confirm the option, or turn off an active Caddie Booster from its card.',
+							)}
+						</li>
+						<li>
+							{t(
+								'{menu} opens settings, including sound levels. {sound} switches the game audio on or off.',
+								{ menu: t('MENU'), sound: t('SOUND') },
+							)}
+						</li>
+						<li>
+							{t(
+								'INFO opens these rules and symbol values. Select × or press Escape to close the panel.',
+							)}
+						</li>
+						<li>
+							{t(
+								'{play} / {again} runs the recorded round in Replay. {sound} controls the replay audio.',
+								{ play: t('PLAY'), again: t('PLAY AGAIN'), sound: t('SOUND') },
+							)}
+						</li>
+					</ul>
+					{#if stateUrlDerived.demo()}<p>{t('DEMO MODE')}</p>{/if}
+					<img src={branding.studio.logo} alt={branding.studio.name} class="studio-credit" />
 				</div>
 			</section>
 		{/if}
@@ -501,6 +574,23 @@
 			border-color: #1a3d2b;
 			border-bottom: 1px solid #09130e;
 			margin-bottom: -1px;
+		}
+	}
+
+	@media (max-width: 600px) {
+		.modal-tabs {
+			display: grid;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: 3px;
+			overflow: visible;
+		}
+		.tab-btn {
+			justify-content: center;
+			padding: 6px 3px;
+			min-height: 34px;
+			text-align: center;
+			white-space: normal;
+			line-height: 1.14;
 		}
 	}
 
@@ -785,5 +875,11 @@
 		strong {
 			color: #facc15;
 		}
+	}
+	.studio-credit {
+		display: block;
+		width: 104px;
+		height: auto;
+		margin-top: 12px;
 	}
 </style>

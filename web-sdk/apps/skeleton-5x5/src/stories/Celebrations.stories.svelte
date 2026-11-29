@@ -19,8 +19,8 @@
 	{#snippet template()}
 		<StoryPixiApp {assets}>
 			<WinCelebration
-				amount={1500}
-				betAmount={1}
+				payoutUnits={15000000}
+				tier="big"
 				oncomplete={() => console.log('Celebration complete')}
 			/>
 		</StoryPixiApp>
@@ -31,8 +31,8 @@
 	{#snippet template()}
 		<StoryPixiApp {assets}>
 			<WinCelebration
-				amount={3500}
-				betAmount={1}
+				payoutUnits={35000000}
+				tier="mega"
 				oncomplete={() => console.log('Celebration complete')}
 			/>
 		</StoryPixiApp>
@@ -43,8 +43,8 @@
 	{#snippet template()}
 		<StoryPixiApp {assets}>
 			<WinCelebration
-				amount={7500}
-				betAmount={1}
+				payoutUnits={75000000}
+				tier="super"
 				oncomplete={() => console.log('Celebration complete')}
 			/>
 		</StoryPixiApp>
@@ -55,8 +55,8 @@
 	{#snippet template()}
 		<StoryPixiApp {assets}>
 			<WinCelebration
-				amount={15000}
-				betAmount={1}
+				payoutUnits={150000000}
+				tier="super"
 				oncomplete={() => console.log('Celebration complete')}
 			/>
 		</StoryPixiApp>
@@ -67,9 +67,8 @@
 	{#snippet template()}
 		<StoryPixiApp {assets}>
 			<WinCelebration
-				amount={10000000}
-				betAmount={1}
-				isMaxWin={true}
+				payoutUnits={100000000000}
+				tier="max"
 				oncomplete={() => console.log('Max Win Celebration complete')}
 			/>
 		</StoryPixiApp>

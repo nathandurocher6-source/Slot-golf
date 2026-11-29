@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { stateBet, stateModal, type BetModeData } from 'state-shared';
+	import { stateBet, stateBetDerived, stateConfig, type BetModeData } from 'state-shared';
 	import { Button } from 'components-shared';
 	import { getContextEventEmitter } from 'utils-event-emitter';
 	import { numberToCurrencyString } from 'utils-shared/amount';
@@ -48,8 +48,8 @@
 						eventEmitter.broadcast({ type: 'buyBonusConfirm' });
 						eventEmitter.broadcast({ type: 'soundPressGeneral' });
 					}}
-					disabled={stateBet.betAmount <= 0 ||
-						stateBet.balanceAmount < stateBet.betAmount * betModeData.costMultiplier}
+					disabled={stateConfig.jurisdiction?.disabledBuyFeature ||
+						!stateBetDerived.isBetCostAvailable(betModeData.mode)}
 				>
 					<BaseIcon width="100%" height="2rem" border="2px solid white;" />
 					<BaseButtonContent>

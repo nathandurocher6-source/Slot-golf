@@ -1,15 +1,29 @@
 <script lang="ts">
 	import { Tween } from 'svelte/motion';
 	import { cubicOut } from 'svelte/easing';
-	import { stateBet, stateBetDerived, stateConfig, stateModal, stateSound } from 'state-shared';
+	import {
+		stateBet,
+		stateBetDerived,
+		stateConfig,
+		stateModal,
+		stateSound,
+		stateUrlDerived,
+	} from 'state-shared';
 	import { OnHotkey } from 'components-shared';
 	import { numberToCurrencyString } from 'utils-shared/amount';
 	import { getContext } from '../game/context';
+	import { getDispenserPlacement, getPracticeLayout } from '../game/practiceLayout';
+	import { t } from '../i18n/practiceI18n';
 	import { branding } from '../game/branding';
-	import { golfAssetUrl } from '../game/golfAssets';
 	import SpinDirection from './SpinDirection.svelte';
+	import SpinBall from './SpinBall.svelte';
+	import { bookDisplayUnits, formatRoundUnits, roundDisplay } from '../game/roundDisplay.svelte';
 
 	const context = getContext();
+	const layout = $derived(getPracticeLayout(context.stateLayoutDerived.canvasSizes()));
+	const lift = $derived(layout.hudLift);
+	const dispenser = $derived(getDispenserPlacement(layout));
+	const social = $derived(stateUrlDerived.social());
 
 	const { championship, presentation }: { championship: boolean; presentation: boolean } = $props();
 	let stopDisabled = $state(false);
@@ -24,37 +38,39 @@
 				reel.some((symbol) => symbol.symbolY.current !== symbol.symbolY.target),
 			),
 	);
-	const canAffordBet = $derived(stateBetDerived.isBetCostAvailable());
+	const canAffordBet = $derived(stateBetDerived.isBetCostAvailable(spinMode));
 	const hasAutoSpin = $derived(stateBetDerived.hasAutoBetCounter());
 	const isTurbo = $derived(stateBet.isTurbo);
 	const soundOn = $derived(stateSound.volumeValueMaster > 0);
 	let lastSoundVolume = 50;
 
 	const activeMode = $derived(stateBetDerived.activeBetMode());
-	const isBoosterActive = $derived(activeMode?.type === 'activate');
+	const spinMode = $derived(activeMode?.type === 'buy' ? 'base' : stateBet.activeBetModeKey);
 
-	const betCostMultiplier = $derived(activeMode?.costMultiplier ?? 1.0);
+	const betCostMultiplier = $derived(
+		activeMode?.type === 'buy' ? 1 : (activeMode?.costMultiplier ?? 1),
+	);
 	const effectiveBetAmount = $derived(stateBet.betAmount * betCostMultiplier);
 
-	// Win amount calculation from official SDK property stateBet.winBookEventAmount
-	const safeWinRaw = $derived(Number(stateBet.winBookEventAmount) || 0);
-	const safeWager = $derived(Number(stateBet.wageredBetAmount) || Number(stateBet.betAmount) || 1);
-	const targetWinAmount = $derived((safeWinRaw / 100) * safeWager);
+	const receipt = $derived(roundDisplay.settled ? roundDisplay.receipt : undefined);
+	const targetWinAmount = $derived(
+		receipt?.payout ?? bookDisplayUnits(stateBet.winBookEventAmount),
+	);
 
 	const winTween = new Tween(0);
 
 	$effect(() => {
 		const target = Number(targetWinAmount) || 0;
-		if (target === 0) {
-			winTween.set(0, { duration: 0 });
+		if (target === 0 || receipt) {
+			winTween.set(target, { duration: 0 });
 		} else {
 			winTween.set(target, { duration: isTurbo ? 220 : 450, easing: cubicOut });
 		}
 	});
 
 	const safeWinAnimated = $derived(Number(winTween.current) || 0);
-	const winDisplay = $derived(numberToCurrencyString(safeWinAnimated));
-	const hasWin = $derived(safeWinRaw > 0);
+	const winDisplay = $derived(formatRoundUnits(Math.round(safeWinAnimated)));
+	const hasWin = $derived(receipt?.outcome === 'above');
 
 	const safeBalance = $derived(Number(stateBet.balanceAmount) || 0);
 	const balanceDisplay = $derived(numberToCurrencyString(safeBalance));
@@ -62,16 +78,17 @@
 	const safeEffectiveBet = $derived(Number(effectiveBetAmount) || 0);
 	const betDisplay = $derived(numberToCurrencyString(safeEffectiveBet));
 
-	const biggestBet = $derived(
-		stateConfig.betAmountOptions[stateConfig.betAmountOptions.length - 1],
+	const availableLevels = $derived(
+		stateConfig.betAmountOptions.filter((value) => stateBetDerived.isAllowedBet(value, spinMode)),
 	);
-	const smallestBet = $derived(stateConfig.betAmountOptions[0]);
+	const nextBet = $derived(availableLevels.find((value) => value > stateBet.betAmount));
+	const previousBet = $derived(availableLevels.findLast((value) => value < stateBet.betAmount));
 
-	const canIncrease = $derived(isIdle && stateBet.betAmount < biggestBet);
-	const canDecrease = $derived(isIdle && stateBet.betAmount > smallestBet);
+	const canIncrease = $derived(isIdle && nextBet !== undefined);
+	const canDecrease = $derived(isIdle && previousBet !== undefined);
 
 	const spinOrStop = () => {
-		if (presentation) return;
+		if (presentation || stateModal.modal) return;
 		context.eventEmitter.broadcast({ type: 'soundPressBet' });
 
 		if (isIdle) {
@@ -81,7 +98,7 @@
 			}
 			context.eventEmitter.broadcast({ type: 'bet' });
 		} else {
-			if (!stopDisabled) {
+			if (!stopDisabled && !stateConfig.jurisdiction?.disabledSlamstop) {
 				if (hasAutoSpin) stateBet.autoSpinsCounter = 0;
 				context.eventEmitter.broadcast({ type: 'stopButtonClick' });
 			}
@@ -103,21 +120,15 @@
 	};
 
 	const increaseBet = () => {
-		if (!canIncrease) return;
+		if (!canIncrease || nextBet === undefined) return;
 		context.eventEmitter.broadcast({ type: 'soundPressGeneral' });
-		const nextBigger = [...stateConfig.betAmountOptions]
-			.sort((a, b) => a - b)
-			.find((opt) => opt > stateBet.betAmount);
-		stateBetDerived.setBetAmount(nextBigger || biggestBet);
+		stateBetDerived.setBetAmount(nextBet);
 	};
 
 	const decreaseBet = () => {
-		if (!canDecrease) return;
+		if (!canDecrease || previousBet === undefined) return;
 		context.eventEmitter.broadcast({ type: 'soundPressGeneral' });
-		const nextSmaller = [...stateConfig.betAmountOptions]
-			.sort((a, b) => b - a)
-			.find((opt) => opt < stateBet.betAmount);
-		stateBetDerived.setBetAmount(nextSmaller || smallestBet);
+		stateBetDerived.setBetAmount(previousBet);
 	};
 
 	const openPayTable = () => {
@@ -126,12 +137,17 @@
 	};
 
 	const openBuyBonus = () => {
+		if (
+			!isIdle ||
+			championship ||
+			presentation ||
+			stateConfig.jurisdiction?.disabledBuyFeature ||
+			stateConfig.rgsBlocked ||
+			stateModal.modal
+		)
+			return;
 		context.eventEmitter.broadcast({ type: 'soundPressGeneral' });
-		if (isBoosterActive) {
-			stateBet.activeBetModeKey = 'base';
-		} else {
-			stateModal.modal = { name: 'buyBonus' };
-		}
+		stateModal.modal = { name: 'buyBonus' };
 	};
 
 	const openSettings = () => {
@@ -157,46 +173,77 @@
 
 <OnHotkey
 	hotkey="Space"
-	disabled={presentation || (isIdle && !canAffordBet)}
+	disabled={presentation ||
+		!!stateModal.modal ||
+		stateConfig.jurisdiction?.disabledSpacebar ||
+		(isIdle && !canAffordBet)}
 	onpress={spinOrStop}
 />
 <header class="studio-top-bar" class:championship>
-	<div class="studio-brand">
-		<img src={branding.logo} class="golf-logo" alt={branding.title} draggable="false" />
-		<div class="logo-subline"><span>96.00% RTP</span><span>MAX WIN ×100,000</span></div>
-	</div>
-	{#if !championship}
-		<div class="side-bonus-container" inert={presentation}>
-			<button class="side-bonus-btn" onclick={openBuyBonus}>
-				<strong>{isBoosterActive ? 'CADDIE BOOST' : 'BUY BONUS'}</strong>
-				<small>{isBoosterActive ? 'TURN OFF ×3' : '100× BET'}</small>
-			</button>
-		</div>
+	<img src={branding.logo} class="golf-logo" alt={branding.title} draggable="false" />
+	{#if !layout.showDecor && !championship && !stateConfig.jurisdiction?.disabledBuyFeature}
+		<button
+			class="bonus-shortcut"
+			disabled={!isIdle || presentation || !!stateModal.modal || stateConfig.rgsBlocked}
+			onclick={openBuyBonus}>{t('BONUS')}</button
+		>
 	{/if}
 </header>
 
-<div class="studio-hud-bar" class:championship inert={presentation}>
+{#if layout.showDecor && !championship && !stateConfig.jurisdiction?.disabledBuyFeature}
+	<button
+		class="dispenser-bonus"
+		disabled={!isIdle || presentation || !!stateModal.modal || stateConfig.rgsBlocked}
+		aria-label={t('BONUS')}
+		style:left={`${dispenser.right - dispenser.width}px`}
+		style:top={`${dispenser.floor - dispenser.height * 0.998}px`}
+		style:width={`${dispenser.width}px`}
+		style:height={`${dispenser.height}px`}
+		onclick={openBuyBonus}
+	>
+		<span>{t('BONUS')}</span>
+	</button>
+{/if}
+
+<div
+	class="studio-hud-bar"
+	class:championship
+	inert={presentation || !!stateModal.modal}
+	style:--practice-hud-lift={`${lift}px`}
+>
+	{#if isIdle && !canAffordBet}
+		<p class="wager-notice" role="status" id="play-unavailable">
+			{stateConfig.rgsBlocked
+				? t('Reload to check your round.')
+				: !stateBetDerived.isAllowedBet(stateBet.betAmount, spinMode)
+					? t('Choose an available amount.')
+					: t('Balance too low for this play.')}
+		</p>
+	{/if}
 	<div class="hud-west">
 		<div class="hud-left">
-			<button class="hud-icon-btn menu-btn" onclick={openSettings} aria-label="Menu and settings"
-				>MENU</button
+			<button
+				class="hud-icon-btn menu-btn"
+				onclick={openSettings}
+				aria-label={t('Menu and settings')}>{t('MENU')}</button
 			>
 			<button
 				class="hud-icon-btn info-btn"
 				onclick={openPayTable}
-				aria-label="Information and paytable">INFO</button
+				aria-label={social ? t('Information and win table') : t('Information and paytable')}
+				>{t('INFO')}</button
 			>
 		</div>
 		<div class="hud-meters">
 			<div class="meter-box">
-				<small>BALANCE</small><span
+				<small>{t('BALANCE')}</small><span
 					class="meter-val"
 					style:--digits={balanceDisplay.length}
 					title={balanceDisplay}>{balanceDisplay}</span
 				>
 			</div>
 			<div class="meter-box" class:has-win={hasWin}>
-				<small>WIN</small><span
+				<small>{receipt?.payout && !hasWin ? t('RETURN') : t('WIN')}</small><span
 					class="meter-val win-val"
 					style:--digits={winDisplay.length}
 					title={winDisplay}>{winDisplay}</span
@@ -207,14 +254,15 @@
 
 	<button
 		class="spin-circle-btn"
-		disabled={isIdle ? !canAffordBet : stopDisabled}
+		disabled={isIdle ? !canAffordBet : stopDisabled || stateConfig.jurisdiction?.disabledSlamstop}
 		onclick={spinOrStop}
-		aria-label={isIdle ? 'Spin' : 'Stop spin'}
-		title={isIdle ? 'Spin (Space)' : 'Stop spin'}
+		aria-label={isIdle ? t('Spin') : t('Stop spin')}
+		aria-describedby={isIdle && !canAffordBet ? 'play-unavailable' : undefined}
+		title={isIdle ? t('Spin (Space)') : t('Stop spin')}
 	>
-		<img class="spin-sphere" src={golfAssetUrl('golf-ball')} alt="" draggable="false" />
+		<SpinBall spinning={!presentation && !isIdle && reelsMoving} />
 		<SpinDirection active={!presentation && !isIdle && reelsMoving} />
-		<span class="spin-label" aria-hidden="true">{isIdle ? 'SPIN' : 'STOP'}</span>
+		<span class="spin-label" aria-hidden="true">{isIdle ? t('SPIN') : t('STOP')}</span>
 	</button>
 
 	<div class="hud-east">
@@ -223,37 +271,47 @@
 				class="bet-step-btn"
 				disabled={!canDecrease}
 				onclick={decreaseBet}
-				aria-label="Decrease bet">−</button
+				aria-label={social ? t('Decrease play amount') : t('Decrease bet')}>−</button
 			>
 			<button
 				class="bet-val-btn"
 				onclick={() => (stateModal.modal = { name: 'betAmountMenu' })}
-				aria-label="Choose bet"
+				aria-label={social ? t('Choose play amount') : t('Choose bet')}
 			>
-				<small>{betCostMultiplier === 1 ? 'BET' : 'TOTAL BET'}</small><strong>{betDisplay}</strong>
+				<small
+					>{betCostMultiplier === 1
+						? social
+							? t('PLAY')
+							: t('BET')
+						: social
+							? t('TOTAL PLAY')
+							: t('TOTAL BET')}</small
+				><strong>{betDisplay}</strong>
 			</button>
 			<button
 				class="bet-step-btn"
 				disabled={!canIncrease}
 				onclick={increaseBet}
-				aria-label="Increase bet">+</button
+				aria-label={social ? t('Increase play amount') : t('Increase bet')}>+</button
 			>
 		</div>
 		<div class="hud-modes">
 			<button
 				class="hud-mode-btn"
 				class:active={isTurbo}
+				disabled={stateConfig.jurisdiction?.disabledTurbo}
 				onclick={toggleTurbo}
 				aria-pressed={isTurbo}
-				aria-label="Turbo">TURBO</button
+				aria-label={t('Turbo')}>{t('TURBO')}</button
 			>
 			<button
 				class="hud-mode-btn"
 				class:active={hasAutoSpin}
+				disabled={stateConfig.jurisdiction?.disabledAutoplay}
 				onclick={toggleAutoSpin}
 				aria-pressed={hasAutoSpin}
-				aria-label={hasAutoSpin ? 'Stop auto play' : 'Auto play'}
-				>{hasAutoSpin ? `STOP ${stateBet.autoSpinsCounter}` : 'AUTO PLAY'}</button
+				aria-label={hasAutoSpin ? t('Stop auto play') : t('Auto play')}
+				>{hasAutoSpin ? `${t('STOP')} ${stateBet.autoSpinsCounter}` : t('AUTO PLAY')}</button
 			>
 		</div>
 		<button
@@ -261,10 +319,9 @@
 			class:muted={!soundOn}
 			onclick={toggleSound}
 			aria-pressed={soundOn}
-			aria-label="Sound"
-			title={soundOn ? 'Mute sound' : 'Unmute sound'}
-		>
-			SOUND<small class="sound-state">{soundOn ? 'ON' : 'OFF'}</small>
+			aria-label={t('Sound')}
+			title={soundOn ? t('Mute sound') : t('Unmute sound')}
+			>{t('SOUND')}<small class="sound-state">{soundOn ? t('ON') : t('OFF')}</small>
 		</button>
 	</div>
 </div>
@@ -307,7 +364,7 @@
 		inset-inline-end: max(5vw, env(safe-area-inset-right));
 		bottom: calc(var(--practice-browser-inset, 0px) + max(14px, env(safe-area-inset-bottom) + 5px));
 		box-sizing: border-box;
-		z-index: 55;
+		z-index: 45;
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) var(--spin-size) minmax(0, 1fr);
 		gap: var(--hud-gap);
@@ -359,8 +416,7 @@
 	}
 
 	.hud-icon-btn,
-	.hud-mode-btn,
-	.side-bonus-btn {
+	.hud-mode-btn {
 		box-sizing: border-box;
 		border: 1px solid var(--hud-line);
 		background: linear-gradient(180deg, #2b583b, #163d28 37%, #11311f);
@@ -505,14 +561,6 @@
 		background: radial-gradient(circle at 40% 29%, #24523d, #082a19 77%);
 	}
 
-	.spin-sphere {
-		display: block;
-		width: 81%;
-		height: 81%;
-		object-fit: contain;
-		pointer-events: none;
-	}
-
 	.spin-label {
 		position: absolute;
 		bottom: 1.5%;
@@ -552,56 +600,10 @@
 		pointer-events: none;
 	}
 
-	.studio-brand {
-		display: flex;
-		align-items: center;
-		gap: clamp(6px, 0.7vw, 13px);
-	}
-
 	.golf-logo {
 		display: block;
 		width: clamp(104px, 11.28vw, 182px);
 		height: auto;
-	}
-
-	.logo-subline {
-		display: grid;
-		gap: 5px;
-	}
-
-	.logo-subline span {
-		padding: 4px 8px;
-		border: 1px solid #d7a743;
-		border-radius: 100px;
-		background: #0e3624;
-		font-size: clamp(8px, 0.82vw, 13px);
-		line-height: 1.2;
-		text-align: center;
-		white-space: nowrap;
-	}
-
-	.logo-subline span:last-child {
-		color: var(--hud-gold);
-	}
-
-	.side-bonus-container:not([inert]) {
-		pointer-events: auto;
-	}
-
-	.side-bonus-btn {
-		display: grid;
-		align-content: center;
-		gap: 3px;
-		min-width: clamp(100px, 9.5vw, 174px);
-		min-height: clamp(44px, 3.3vw, 48px);
-		padding: 5px 13px;
-		border-width: 2px;
-		border-radius: 13px;
-	}
-
-	.side-bonus-btn strong {
-		font-size: clamp(12px, 1.28vw, 21px);
-		line-height: 1.1;
 	}
 
 	@media (max-width: 1080px) {
@@ -672,29 +674,6 @@
 		.golf-logo {
 			width: clamp(55px, 10.85vw, 97px);
 		}
-
-		.logo-subline {
-			gap: 3px;
-		}
-
-		.logo-subline span {
-			padding: 2px 4px;
-			font-size: 7px;
-		}
-
-		.side-bonus-btn {
-			min-width: 72px;
-			min-height: 34px;
-			padding: 3px 6px;
-			border-width: 1px;
-			border-radius: 7px;
-		}
-
-		.side-bonus-btn strong,
-		.side-bonus-btn small {
-			font-size: 8px;
-			white-space: nowrap;
-		}
 	}
 
 	@media (orientation: portrait) and (max-width: 620px) {
@@ -704,7 +683,10 @@
 			--hud-gap: 4px;
 			inset-inline-start: max(6px, env(safe-area-inset-left));
 			inset-inline-end: max(6px, env(safe-area-inset-right));
-			bottom: calc(var(--practice-browser-inset, 0px) + max(6px, env(safe-area-inset-bottom)));
+			bottom: calc(
+				var(--practice-browser-inset, 0px) + var(--practice-hud-lift, 0px) +
+					max(6px, env(safe-area-inset-bottom))
+			);
 			grid-template-columns: 44px 44px minmax(0, 1.15fr) minmax(0, 1fr) 44px;
 			grid-template-areas: 'menu info balance win sound' 'play play play play play';
 			padding: 5px 6px;
@@ -792,33 +774,14 @@
 			width: auto;
 			height: 54px;
 		}
-		.logo-subline {
-			gap: 3px;
-		}
-		.logo-subline span {
-			padding: 3px 5px;
-			font-size: 8px;
-		}
-		.side-bonus-btn {
-			min-width: 79px;
-			min-height: 44px;
-			padding: 3px 6px;
-			border-width: 1px;
-			border-radius: 8px;
-		}
-		.side-bonus-btn strong,
-		.side-bonus-btn small {
-			font-size: 9px;
-		}
 	}
 
 	@media (orientation: portrait) and (max-width: 350px) {
-		.studio-brand {
-			gap: 3px;
-		}
-
-		.logo-subline span {
-			padding-inline: 4px;
+		.hud-modes .hud-mode-btn {
+			width: 46px;
+			padding-inline: 2px;
+			font-size: 8px;
+			overflow-wrap: anywhere;
 		}
 
 		.studio-hud-bar {
@@ -831,6 +794,150 @@
 			top: calc(max(6px, env(safe-area-inset-top)) + 5px);
 			right: calc(max(7px, env(safe-area-inset-right)) + 85px);
 			width: 44px;
+		}
+	}
+	.wager-notice {
+		position: absolute;
+		inset-inline: 12px;
+		bottom: 100%;
+		width: max-content;
+		max-width: calc(100% - 24px);
+		margin: 0 auto 4px;
+		padding: 3px 8px;
+		background: #143626;
+		border-radius: 6px;
+		color: #fff3c5;
+		font-size: 12px;
+		text-align: center;
+	}
+
+	@media (orientation: landscape) and (max-width: 520px) {
+		.studio-hud-bar {
+			--spin-size: 48px;
+			--control-height: 30px;
+			grid-template-columns: 33px 33px minmax(0, 1fr) var(--spin-size) minmax(0, 1fr) 39px;
+			grid-template-areas: 'menu info bet spin modes sound';
+			gap: 3px;
+			padding: 3px 6px;
+			border-radius: 14px;
+		}
+		.hud-west,
+		.hud-left,
+		.hud-meters,
+		.hud-east {
+			display: contents;
+		}
+		.menu-btn {
+			grid-area: menu;
+		}
+		.info-btn {
+			grid-area: info;
+		}
+		.sound-btn {
+			grid-area: sound;
+			margin: 0;
+		}
+		.bet-selector {
+			grid-area: bet;
+			justify-content: center;
+		}
+		.spin-circle-btn {
+			grid-area: spin;
+			justify-self: center;
+			margin: 0;
+		}
+		.hud-modes {
+			grid-area: modes;
+			justify-content: center;
+		}
+		.hud-icon-btn {
+			min-width: 0;
+		}
+		.bet-val-btn {
+			min-width: 42px;
+		}
+		.bet-step-btn {
+			height: 29px;
+			width: 24px;
+		}
+		.meter-box {
+			position: absolute;
+			bottom: calc(100% + 5px);
+			box-sizing: border-box;
+			width: min(26vw, 105px);
+			min-height: 33px;
+			background: #16452d;
+		}
+		.meter-box:first-child {
+			left: 0;
+		}
+		.meter-box:last-child {
+			right: 0;
+		}
+		.meter-val {
+			font-size: clamp(8px, calc(135cqi / var(--digits)), 12px);
+		}
+	}
+	.bonus-shortcut,
+	.dispenser-bonus span {
+		color: #fff0bc;
+		background: linear-gradient(#2b5a3d, #102e22);
+		border: 1px solid #dfb86a;
+		box-shadow: inset 0 0 0 1px #284631;
+		border-radius: 8px;
+		padding: 5px 9px;
+		letter-spacing: 0.055em;
+		font:
+			800 clamp(10px, 1.05vw, 15px) system-ui,
+			sans-serif;
+	}
+	.bonus-shortcut {
+		pointer-events: auto;
+		min-height: 42px;
+	}
+	.dispenser-bonus {
+		position: fixed;
+		z-index: 44;
+		border: 0;
+		background: transparent;
+		display: grid;
+		place-items: end center;
+		padding: 0 0 9%;
+		clip-path: polygon(
+			42% 0,
+			60% 0,
+			63% 9%,
+			78% 14%,
+			88% 26%,
+			96% 45%,
+			100% 55%,
+			98% 94%,
+			91% 100%,
+			8% 100%,
+			2% 94%,
+			1% 56%,
+			5% 44%,
+			12% 25%,
+			23% 15%,
+			39% 9%
+		);
+		box-sizing: border-box;
+		touch-action: manipulation;
+	}
+	.dispenser-bonus span {
+		position: absolute;
+		bottom: 8%;
+	}
+	.dispenser-bonus:focus-visible span,
+	.dispenser-bonus:hover:not(:disabled) span {
+		background: #387248;
+		outline: 2px solid #fff1b4;
+		outline-offset: 2px;
+	}
+	@media (orientation: landscape) and (max-height: 560px) {
+		.bonus-shortcut {
+			min-height: 29px;
+			padding: 3px 7px;
 		}
 	}
 </style>

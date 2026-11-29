@@ -1,5 +1,6 @@
 import { locales } from 'config-lingui';
 import { page } from '$app/state';
+import { stateConfig } from './stateConfig.svelte';
 
 export type Language = (typeof locales)[number];
 
@@ -24,11 +25,17 @@ export type Key =
 const getUrlSearchParam = (key: Key) => page.url.searchParams.get(key) as string;
 
 // params for play
-const lang = () =>
-	getUrlSearchParam('lang') === 'br' ? 'pt' : (getUrlSearchParam('lang') as Language) || 'en';
+const lang = () => {
+	const raw = getUrlSearchParam('lang')?.toLowerCase();
+	const code = raw === 'br' ? 'pt' : raw;
+	return locales.includes(code as Language) ? (code as Language) : 'en';
+};
 const sessionID = () => getUrlSearchParam('sessionID') || '';
 const rgsUrl = () => getUrlSearchParam('rgs_url') || '';
-const social = () => getUrlSearchParam('social') === 'true';
+const social = () => getUrlSearchParam('social') === 'true' || stateConfig.jurisdiction?.socialCasino === true;
+const currency = () => getUrlSearchParam('currency') || '';
+const device = () => getUrlSearchParam('device') || '';
+const demo = () => getUrlSearchParam('demo') === 'true';
 
 // params for replay
 const replay = () => getUrlSearchParam('replay') === 'true';
@@ -44,6 +51,9 @@ export const stateUrlDerived = {
 	sessionID,
 	rgsUrl,
 	social,
+	currency,
+	device,
+	demo,
 	// states for replay
 	replay,
 	amount,

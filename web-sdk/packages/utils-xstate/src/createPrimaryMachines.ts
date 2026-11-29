@@ -1,13 +1,18 @@
 import { fromPromise } from 'xstate';
 
 import { API_AMOUNT_MULTIPLIER } from 'constants-shared/bet';
-import { stateBet, stateUrlDerived, stateModal } from 'state-shared';
-import { requestBet, requestEndRound } from 'rgs-requests';
+import { stateBet, stateBetDerived, stateConfig, stateUrlDerived, stateModal } from 'state-shared';
+import { requestBalance, requestBet, requestEndRound, rgsErrorCode, shouldCloseRound } from 'rgs-requests';
 
 import type { BaseBet } from './types';
 
 const handleRequestBet = async ({ onError }: { onError: () => void }) => {
+	let sent = false;
 	try {
+		if (stateUrlDerived.replay() || stateConfig.rgsBlocked) throw { error: 'ERR_VAL' };
+		if (!stateBetDerived.isAllowedBet()) throw { error: 'INVALID_AMOUNT' };
+		if (!stateBetDerived.isBetCostAvailable()) throw { error: 'ERR_IPB' };
+		sent = true;
 		const data = await requestBet({
 			rgsUrl: stateUrlDerived.rgsUrl(),
 			sessionID: stateUrlDerived.sessionID(),
@@ -25,16 +30,27 @@ const handleRequestBet = async ({ onError }: { onError: () => void }) => {
 
 			return data;
 		} else {
-			throw {
-				error: 'Empty state in data.round',
-				message: JSON.stringify({ data }),
-			};
+			throw new Error('Empty round');
 		}
 	} catch (error) {
 		onError();
 		stateBet.autoSpinsCounter = 0;
 		stateModal.modal = { name: 'error', error };
-		console.error(error);
+		const code = rgsErrorCode(error);
+		if (!['ERR_IPB', 'ERR_GLE', 'ERR_ACT', 'INVALID_AMOUNT'].includes(code)) {
+			stateConfig.rgsBlocked = true;
+		}
+		if (sent && code === 'ERR_IPB') {
+			try {
+				const reply = await requestBalance({
+					rgsUrl: stateUrlDerived.rgsUrl(),
+					sessionID: stateUrlDerived.sessionID(),
+				});
+				if (reply.balance) handleUpdateBalance({ balanceAmountFromApi: reply.balance.amount });
+			} catch {
+				// The player can reload to fetch the latest balance.
+			}
+		}
 		throw error;
 	}
 };
@@ -52,16 +68,15 @@ const handleRequestEndRound = async () => {
 			throw data;
 		}
 
-		if (data?.balance?.amount !== undefined) {
+		if (Number.isSafeInteger(data?.balance?.amount)) {
 			return data;
 		} else {
-			throw {
-				error: 'Empty amount in data.balance',
-				message: JSON.stringify({ data }),
-			};
+			throw new Error('Empty balance');
 		}
 	} catch (error) {
-		console.error(error);
+		stateConfig.rgsBlocked = true;
+		stateBet.autoSpinsCounter = 0;
+		stateModal.modal = { name: 'error', error };
 	}
 };
 
@@ -85,56 +100,7 @@ function createPrimaryMachines<TBet extends BaseBet>(options: Options<TBet>) {
 		onNewGameStart,
 		onNewGameError,
 		onPlayGame,
-		checkIsBonusGame,
 	} = options;
-
-	let balanceAmountFromApiHolder: null | number = null;
-
-	const BET_TYPE_METHODS_MAP = {
-		noWin: {
-			newGame: async () => undefined,
-			endGame: async () => undefined,
-		},
-		singleRoundWin: {
-			newGame: async () => {
-				const endRoundData = await handleRequestEndRound();
-				if (endRoundData?.balance) {
-					balanceAmountFromApiHolder = endRoundData.balance.amount;
-				}
-			},
-			endGame: async () => {
-				if (balanceAmountFromApiHolder !== null) {
-					handleUpdateBalance({ balanceAmountFromApi: balanceAmountFromApiHolder });
-					balanceAmountFromApiHolder = null;
-				}
-			},
-		},
-		bonusWin: {
-			newGame: async () => undefined,
-			endGame: async () => {
-				const data = await handleRequestEndRound();
-				if (data?.balance) {
-					handleUpdateBalance({ balanceAmountFromApi: data.balance.amount });
-					balanceAmountFromApiHolder = null;
-				}
-			},
-		},
-	} as const;
-
-	const getBetType: (args: { bet: TBet }) => keyof typeof BET_TYPE_METHODS_MAP = ({ bet }) => {
-		const isBonusGame = checkIsBonusGame(bet);
-
-		if (bet.active === true) {
-			if (isBonusGame) return 'bonusWin';
-		}
-
-		if (bet.payoutMultiplier && bet.payoutMultiplier > 0) {
-			if (isBonusGame) return 'bonusWin';
-			return 'singleRoundWin';
-		}
-
-		return 'noWin';
-	};
 
 	// newGame
 	const newGame = fromPromise(async () => {
@@ -147,11 +113,7 @@ function createPrimaryMachines<TBet extends BaseBet>(options: Options<TBet>) {
 				handleUpdateBalance({ balanceAmountFromApi: data.balance.amount });
 			}
 
-			const bet = data.round as TBet;
-			const betType = getBetType({ bet });
-			await BET_TYPE_METHODS_MAP[betType].newGame();
-
-			return { bet };
+			return { bet: data.round as TBet, rawBet: null };
 		}
 
 		return { bet: null };
@@ -164,11 +126,6 @@ function createPrimaryMachines<TBet extends BaseBet>(options: Options<TBet>) {
 		if (betToResume && betToResume.active) {
 			// Optional chaining doesn't work here with build-node. 🤷‍♂️
 			stateBet.betToResume = null;
-
-			//End Round resumed active bet
-			const bet = betToResume as TBet;
-			const betType = getBetType({ bet });
-			await BET_TYPE_METHODS_MAP[betType].newGame();
 
 			return { bet: onResumeGameActive(betToResume), rawBet: betToResume };
 		}
@@ -189,10 +146,9 @@ function createPrimaryMachines<TBet extends BaseBet>(options: Options<TBet>) {
 	const endGame = fromPromise<void, { bet: TBet | null; rawBet: TBet | null }>(
 		async ({ input }) => {
 			const targetBet = input.rawBet || input.bet;
-			if (targetBet) {
-				const betType = getBetType({ bet: targetBet });
-				await BET_TYPE_METHODS_MAP[betType].endGame();
-			}
+			if (stateUrlDerived.replay() || !targetBet || !shouldCloseRound(targetBet)) return;
+			const data = await handleRequestEndRound();
+			if (data?.balance) handleUpdateBalance({ balanceAmountFromApi: data.balance.amount });
 		},
 	);
 

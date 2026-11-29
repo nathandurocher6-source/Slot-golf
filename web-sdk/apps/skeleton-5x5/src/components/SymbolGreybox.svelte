@@ -13,7 +13,9 @@
 	import { SYMBOL_SIZE } from '../game/constants';
 	import type { RawSymbol, SymbolState } from '../game/types';
 	import { getMultiplierLabelTexture, getSymbolTexture } from '../game/symbolTextureCache';
+	import { roundDisplay } from '../game/roundDisplay.svelte';
 	import { SYMBOL_MOTION } from '../game/symbolMotion';
+	import { stateXstateDerived } from '../game/stateXstate';
 
 	type Props = {
 		x?: number;
@@ -67,7 +69,9 @@
 		async function play() {
 			switch (s) {
 				case 'win': {
-					const targetScale = untrack(() => isMultiplier) ? 1.25 : 1.18;
+					const targetScale = untrack(() =>
+						roundDisplay.receipt?.outcome === 'above' ? (isMultiplier ? 1.25 : 1.18) : 1.025,
+					);
 					await scale.set(targetScale, { duration: isTurbo ? 60 : 120, easing: cubicOut });
 					if (!active) return;
 					await scale.set(1.02, { duration: isTurbo ? 50 : 100, easing: cubicIn });
@@ -113,6 +117,14 @@
 	});
 
 	$effect(() => {
+		if (props.travel && stateXstateDerived.isIdle()) {
+			tile.position.set(props.x ?? 0, props.y ?? 0);
+			tile.scale.set(1);
+			tile.rotation = 0;
+			tile.alpha = 1;
+			return;
+		}
+
 		const p = props.state === 'land' ? impact.current : 0;
 		const settle = Math.max(0, (p - 0.26) / 0.74);
 		const decay = (1 - settle) ** 2;
@@ -151,16 +163,16 @@
 <BaseSprite
 	texture={symbolTexture}
 	label="Golf symbol"
-	tint={isWinning ? 0xffedc8 : 0xffffff}
+	tint={isWinning ? (roundDisplay.receipt?.outcome === 'above' ? 0xffedc8 : 0xf7fff3) : 0xffffff}
 	anchor={0.5}
-	width={TILE_SIZE}
-	height={TILE_SIZE}
+	width={isMultiplier ? 88 : TILE_SIZE}
+	height={isMultiplier ? 88 * (256 / 252) : TILE_SIZE}
 />
 {#if isMultiplier}
 	<BaseSprite
 		texture={getMultiplierLabelTexture(multiplier)}
 		anchor={0.5}
-		width={72}
-		height={31.5}
+		width={78}
+		height={34.1}
 	/>
 {/if}

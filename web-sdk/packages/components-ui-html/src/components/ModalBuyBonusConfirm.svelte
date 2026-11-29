@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { Button, Popup } from 'components-shared';
 	import { zIndex } from 'constants-shared/zIndex';
-	import { stateBet, stateModal, stateUi, INFINITY_MARK } from 'state-shared';
+	import { stateBet, stateBetDerived, stateConfig, stateModal, stateUi, INFINITY_MARK } from 'state-shared';
+	import { numberToCurrencyString } from 'utils-shared/amount';
 	import { getContextEventEmitter } from 'utils-event-emitter';
 
 	import BaseIcon from './BaseIcon.svelte';
@@ -15,8 +16,12 @@
 	import type { EmitterEventModal } from '../types';
 
 	const { eventEmitter } = getContextEventEmitter<EmitterEventModal>();
+	const mode = $derived(stateBonusDerived.selectedBetModeData());
+	const cost = $derived(numberToCurrencyString(stateBet.betAmount * mode.costMultiplier));
+	const available = $derived(!stateConfig.jurisdiction?.disabledBuyFeature && stateBetDerived.isBetCostAvailable(mode.mode));
 
 	const confirm = () => {
+		if (!available) return;
 		stateBet.activeBetModeKey = stateBonus.selectedBetModeKey;
 
 		if (stateBonusDerived.selectedBetModeData().type === 'buy') {
@@ -38,10 +43,13 @@
 			</BaseTitle>
 			<BaseScrollable type="column">
 				{stateBonusDerived.selectedBetModeData().text.dialog}
+				<strong>TOTAL COST {cost}</strong>
+				{#if !available}<span>Unavailable at this amount or balance.</span>{/if}
 			</BaseScrollable>
 			<BaseButtonWrap type="max-width">
 				<Button
 					data-test="confirm-button"
+					disabled={!available}
 					onclick={() => {
 						confirm();
 						eventEmitter.broadcast({ type: 'soundPressGeneral' });

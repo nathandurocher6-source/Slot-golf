@@ -8,15 +8,17 @@
 	import { EnableHotkey } from 'components-shared';
 	import { MainContainer } from 'components-layout';
 	import { App } from 'pixi-svelte';
-	import { stateModal } from 'state-shared';
+	import { stateModal, stateUrlDerived } from 'state-shared';
 
 	import { GameVersion, Modals } from 'components-ui-html';
 
 	import { getContext } from '../game/context';
+	import { golfAssetUrl } from '../game/golfAssets';
 	import { getPracticeLighting } from '../game/practiceLighting';
 	import EnableSound from './EnableSound.svelte';
 	import EnableGameActor from './EnableGameActor.svelte';
 	import ResumeBet from './ResumeBet.svelte';
+	import ReplayControls from './ReplayControls.svelte';
 	import Sound from './Sound.svelte';
 	import Background from './Background.svelte';
 	import AmbientBirds from './AmbientBirds.svelte';
@@ -35,14 +37,21 @@
 	import Transition from './Transition.svelte';
 	import PaytableContent from './PaytableContent.svelte';
 	import HudStudio from './HudStudio.svelte';
+	import PremiumBonus from './PremiumBonus.svelte';
 
 	const context = getContext();
+	const replay = $derived(stateUrlDerived.replay());
 	let bonusCard = $state<BonusCard>();
 	let winVisible = $state(false);
 	const freeSpins = $derived(context.stateGame.gameType === 'freegame');
 	const championship = $derived(freeSpins || bonusCard !== undefined);
 	const presenting = $derived(bonusCard !== undefined || winVisible);
 	const reduceMotion = new MediaQuery('(prefers-reduced-motion: reduce)');
+	const retinaScreen = new MediaQuery('(any-pointer: coarse) and (min-resolution: 2dppx)');
+	const highDensity = new MediaQuery('(min-resolution: 2dppx)');
+	const nativeScenery = $derived(
+		retinaScreen.current || (stateUrlDerived.device() === 'mobile' && highDensity.current),
+	);
 	const sunset = new Tween(0);
 	const lighting = $derived(getPracticeLighting(sunset.current));
 
@@ -62,23 +71,31 @@
 	});
 </script>
 
+<svelte:head>
+	{#if !replay}<link rel="preload" as="image" href={golfAssetUrl('spin-ball-24')} />{/if}
+</svelte:head>
+
 <App>
 	<PracticeViewport />
 	<EnableSound />
-	<EnableHotkey />
+	<EnableHotkey guardSpace />
 	<EnableGameActor />
 	<EnablePixiExtension />
 
-	<Background sunset={sunset.current} />
+	<Background sunset={sunset.current} native={nativeScenery} />
 	<Transition />
 
 	{#if context.stateLayout.showLoadingScreen}
-		<LoadingScreen onloaded={() => (context.stateLayout.showLoadingScreen = false)} />
+		<LoadingScreen
+			{nativeScenery}
+			autoEnter={replay}
+			onloaded={() => (context.stateLayout.showLoadingScreen = false)}
+		/>
 	{:else}
-		<PracticeStage {lighting} />
+		<PracticeStage {lighting} native={nativeScenery} warm={sunset.current > 0.5} />
 		<AmbientBirds sunset={sunset.current} />
 		<RoundPresentation bind:bonusCard bind:winVisible />
-		<ResumeBet />
+		{#if !replay}<ResumeBet />{/if}
 		<!--
 			The reason why <Sound /> is rendered after clicking the loading screen:
 			"Autoplay with sound is allowed if: The user has interacted with the domain (click, tap, etc.)."
@@ -101,6 +118,10 @@
 
 		<MainContainer>
 			<TumbleBoard />
+		</MainContainer>
+
+		<MainContainer>
+			<BoardFrame tint={lighting.frame} foreground />
 			<ClusterWinAmounts />
 		</MainContainer>
 
@@ -110,10 +131,18 @@
 </App>
 
 {#if !context.stateLayout.showLoadingScreen}
-	<HudStudio {championship} presentation={presenting} />
+	{#if replay}
+		<ReplayControls />
+	{:else}
+		<HudStudio {championship} presentation={presenting} />
+	{/if}
 {/if}
 
-<Modals>
+{#if !replay && stateModal.modal?.name === 'buyBonus'}
+	<PremiumBonus />
+{/if}
+
+<Modals customBonus>
 	{#snippet version()}
 		<GameVersion version="0.0.0" />
 	{/snippet}
@@ -135,6 +164,20 @@
 
 	:global(.birdie-breakout canvas) {
 		display: block;
+		touch-action: manipulation;
+	}
+
+	:global(.birdie-breakout canvas[data-practice-game]) {
+		position: relative;
+		z-index: 1;
+	}
+
+	:global(.practice-native-scene) {
+		position: fixed;
+		inset: 0;
+		z-index: 0;
+		overflow: hidden;
+		pointer-events: none;
 	}
 
 	/* Disable the shared SDK modal blur for this game. */
@@ -142,5 +185,14 @@
 		backdrop-filter: none;
 		-webkit-backdrop-filter: none;
 		background: rgb(14 26 19 / 76%);
+	}
+
+	:global(.birdie-breakout .ui-popup-standard-content-wrap) {
+		box-sizing: border-box;
+		max-height: calc(100dvh - 16px);
+		padding: 8px 14px;
+		justify-content: safe center;
+		overflow: auto;
+		overscroll-behavior: contain;
 	}
 </style>

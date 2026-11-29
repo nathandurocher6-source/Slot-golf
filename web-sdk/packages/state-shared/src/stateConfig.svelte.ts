@@ -1,4 +1,8 @@
+import type { readBetRules } from './betRules';
+
 export const stateConfig = $state({
+	betRules: null as ReturnType<typeof readBetRules> | null,
+	rgsBlocked: false,
 	jurisdiction: {
 		socialCasino: false,
 		disabledFullscreen: false,

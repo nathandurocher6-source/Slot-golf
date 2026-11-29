@@ -13,6 +13,7 @@
 
 	type Props = {
 		version: Snippet;
+		customBonus?: boolean;
 		paytable?: Snippet;
 		gameRules?: Snippet;
 	};
@@ -22,8 +23,10 @@
 
 <ModalError />
 <ModalBetMenu />
-<ModalBuyBonus />
-<ModalBuyBonusConfirm />
+{#if !props.customBonus}
+	<ModalBuyBonus />
+	<ModalBuyBonusConfirm />
+{/if}
 <ModalAutoSpin />
 <ModalAutoSpinMessage />
 <ModalPayTable content={props.paytable}>

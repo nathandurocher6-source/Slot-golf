@@ -9,6 +9,7 @@
 <script lang="ts">
 	import { BaseSprite, Container, PIXI } from 'pixi-svelte';
 
+	import BoardMask from './BoardMask.svelte';
 	import BoardContainer from './BoardContainer.svelte';
 	import { getContext } from '../game/context';
 	import { SYMBOL_SIZE } from '../game/constants';
@@ -35,8 +36,9 @@
 	});
 </script>
 
-<BoardContainer>
-	{#if show}
+{#if show}
+	<BoardContainer>
+		<BoardMask />
 		{#each grid as reel, reelIndex}
 			{#each reel as multiplier, rowIndex}
 				{#if multiplier > 0}
@@ -65,5 +67,5 @@
 				{/if}
 			{/each}
 		{/each}
-	{/if}
-</BoardContainer>
+	</BoardContainer>
+{/if}

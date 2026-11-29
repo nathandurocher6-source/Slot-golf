@@ -1,5 +1,6 @@
 import type { BaseBet } from 'utils-bet';
 import { stateMeta } from './stateMeta.svelte';
+import { stateConfig } from './stateConfig.svelte';
 
 export type Currency = string;
 export type BetToResume = BaseBet | null;
@@ -22,6 +23,7 @@ export const stateBet = $state({
 });
 
 const correctBetAmount = (value: number) => {
+	if (stateConfig.betRules) return isAllowedBet(value) ? value : stateBet.betAmount;
 	if (value <= 0) return 0;
 	const costMultiplier = betCostMultiplier();
 	if (costMultiplier === 0) return 0;
@@ -55,11 +57,21 @@ const activeBetMode = () => stateMeta.betModeMeta?.[stateBet.activeBetModeKey.to
 const isContinuousBet = () => stateBet.autoSpinsCounter > 1 || stateBet.isSpaceHold;
 const timeScale = () => (stateBet.isTurbo ? 2 : 1);
 const betCostMultiplier = () =>
-	stateBetDerived.activeBetMode().type === 'activate'
-		? stateBetDerived.activeBetMode().costMultiplier
-		: 1;
+	activeBetMode()?.costMultiplier ?? 1;
 const betCost = () => stateBet.betAmount * betCostMultiplier();
-const isBetCostAvailable = () => betCost() > 0 && betCost() <= stateBet.balanceAmount;
+const isAllowedBet = (value = stateBet.betAmount, mode = stateBet.activeBetModeKey) => {
+	const rules = stateConfig.betRules;
+	if (!rules) return Number.isFinite(value) && value > 0;
+	const units = Math.round(value * 1_000_000);
+	return rules.levels.includes(units) && units <= (rules.modeLimits.get(mode.toLowerCase()) ?? Infinity);
+};
+const isBetCostAvailable = (mode = stateBet.activeBetModeKey) => {
+	const multiplier = stateMeta.betModeMeta?.[mode.toUpperCase()]?.costMultiplier ??
+		stateMeta.betModeMeta?.[mode.toLowerCase()]?.costMultiplier ?? 1;
+	return !stateConfig.rgsBlocked && isAllowedBet(stateBet.betAmount, mode) &&
+		Math.round(stateBet.betAmount * multiplier * 1_000_000) <=
+			Math.round(stateBet.balanceAmount * 1_000_000);
+};
 const hasAutoBetCounter = () => stateBet.autoSpinsCounter !== 0;
 
 export const stateBetDerived = {
@@ -71,5 +83,6 @@ export const stateBetDerived = {
 	timeScale,
 	betCost,
 	isBetCostAvailable,
+	isAllowedBet,
 	hasAutoBetCounter,
 };

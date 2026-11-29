@@ -35,53 +35,37 @@ function composePractice({ width, height }: Screen) {
 	const portrait = width / height < 1.18;
 	const portraitPhone = width <= 620 && width <= height;
 	if (portraitPhone) {
-		const canvasFloor = height - Math.max(6, safe.bottom) - 143;
-		const side = Math.max(8, safe.left + 5, safe.right + 5);
+		const side = Math.max(7, safe.left + 4, safe.right + 4);
 		const header = Math.max(6, safe.top) + 58;
-		const room = Math.max(1, canvasFloor - header);
+		const hudCeiling = height - Math.max(6, safe.bottom) - 128;
 		const frameRatio = GOLF_FRAME_PANEL.height / GOLF_FRAME_PANEL.width;
 		const visibleRatio = PRACTICE_ART.frame.bottom - PRACTICE_ART.frame.top;
-		const minDecoratorHeight = Math.min(width * 0.28, room * 0.28);
-		const frameHeight = Math.max(
-			1,
-			Math.min((width - 2 * side) / frameRatio, (room - minDecoratorHeight - 4) / visibleRatio),
-		);
-		const visibleHeight = frameHeight * visibleRatio;
-		const stationHeight = Math.min(width * 0.47, room - visibleHeight - 4);
-		const headerAir = Math.min(24, Math.max(0, (room - visibleHeight - stationHeight - 4) * 0.53));
-		const frameFoot = header + headerAir + visibleHeight;
-		const apronTop = frameFoot - Math.min(16, width * 0.04);
-		const deckBottom = height - Math.max(6, safe.bottom) - 137;
-		const platformHeight = Math.max(1, deckBottom - apronTop);
-		const platformFloor = 0.884;
-		const turfFloor = apronTop + platformHeight * platformFloor;
-		const propHeight = Math.max(0, Math.min(stationHeight, turfFloor - frameFoot - 4));
+		const fullWidth = (width - 2 * side) / frameRatio;
+		const extraHeight = hudCeiling - 31 - header - fullWidth * visibleRatio;
+		const hudLift = Math.min(36, Math.max(0, extraHeight * 0.28));
+		const hudTop = hudCeiling - hudLift;
+		const frameFoot = hudTop - 31;
+		const frameHeight = Math.max(1, Math.min(fullWidth, (frameFoot - header) / visibleRatio));
 		return {
 			portrait,
-			portraitPhone,
-			floor: turfFloor,
-			hudTop: deckBottom + 3,
-			platformFloor,
-			platformWidth: width - side,
-			platformHeight,
+			showDecor: false,
+			hudLift,
+			floor: frameFoot,
+			hudTop,
+			platformFloor: PRACTICE_ART.platform.floor,
+			platformWidth: 0,
+			platformHeight: 0,
 			frameWidth: frameHeight * frameRatio,
 			frameHeight,
 			frameX: width / 2,
 			frameY: frameFoot - frameHeight * (PRACTICE_ART.frame.bottom - GOLF_FRAME_PANEL.center.y),
 			frameFoot,
-			golfer: {
-				left: side + width * 0.067,
-				right: width * 0.61,
-				maxHeight: propHeight,
-			},
-			dispenser: {
-				left: width * 0.65,
-				right: width - side - width * 0.088,
-				maxHeight: propHeight * 0.7,
-			},
+			golfer: { left: 0, right: 0, maxHeight: 0 },
+			dispenser: { left: 0, right: 0, maxHeight: 0 },
 		};
 	}
 	const compact = !portrait && height <= 560;
+	const showDecor = !compact || (width >= 850 && height >= 480);
 	const sidePadding = portrait ? 8 : Math.max(12, width * (compact ? 0.027 : 0.021));
 	const platformWidth = Math.max(
 		1,
@@ -91,29 +75,29 @@ function composePractice({ width, height }: Screen) {
 	const hudTop =
 		height - safe.bottom - (portrait ? 132 : compact ? 72 : Math.max(99, height * 0.106));
 	const floor = Math.min(
-		height * (portrait ? 0.86 : 0.834),
-		hudTop - platformHeight * (1 - PRACTICE_ART.platform.floor) - (compact ? 6 : 15),
+		height * (portrait ? 0.86 : showDecor ? 0.834 : 0.88),
+		hudTop -
+			(showDecor ? platformHeight * (1 - PRACTICE_ART.platform.floor) : 3) -
+			(compact ? 6 : 15),
 	);
 	const frameRatio = GOLF_FRAME_PANEL.height / GOLF_FRAME_PANEL.width;
 	const frameVisibleRatio = PRACTICE_ART.frame.bottom - PRACTICE_ART.frame.top;
-	// Match the logo's native aspect, the badge gap and the purchase button.
+	// Match the logo’s native aspect.
 	const brandBottom =
 		Math.max(12, safe.top) +
-		Math.min(210, Math.max(120, width * 0.13)) * BRAND_HEIGHT_AT_REFERENCE_WIDTH +
-		Math.min(10, Math.max(8, width * 0.008)) +
-		Math.min(48, Math.max(44, width * 0.033));
+		Math.min(210, Math.max(120, width * 0.13)) * BRAND_HEIGHT_AT_REFERENCE_WIDTH;
 	const header = portrait
 		? width <= 620
 			? safe.top + (width < 360 ? 105 : 113)
 			: brandBottom + 14
 		: safe.top + (compact ? 12 : height * 0.026);
 	const decorBudget = portrait ? Math.min(width * 0.31, Math.max(54, (floor - header) * 0.25)) : 0;
-	const frameFoot = floor - (portrait ? decorBudget : platformHeight * 0.09);
+	const frameFoot = floor - (portrait ? decorBudget + 12 : platformHeight * 0.09);
 	const frameHeight = Math.max(
 		1,
 		Math.min(
 			(frameFoot - header) / frameVisibleRatio,
-			(width * (portrait ? 0.91 : compact ? 0.45 : 0.395)) / frameRatio,
+			(width * (portrait ? 0.91 : compact ? (showDecor ? 0.45 : 0.58) : 0.395)) / frameRatio,
 		),
 	);
 	const frameWidth = frameHeight * frameRatio;
@@ -123,17 +107,17 @@ function composePractice({ width, height }: Screen) {
 	const frameRight = frameX + frameWidth / 2;
 	const laneLeft = (width - platformWidth) / 2;
 	const laneRight = width - laneLeft;
-	// Match the compact logo width, the badge gap and Buy Bonus's 34px button.
+	// Match the compact logo width.
 	const compactBrandHeight =
 		Math.max(6, safe.top) +
-		Math.min(112, Math.max(63, width * 0.125)) * BRAND_HEIGHT_AT_REFERENCE_WIDTH +
-		44;
+		Math.min(112, Math.max(63, width * 0.125)) * BRAND_HEIGHT_AT_REFERENCE_WIDTH;
 	const leftLimit = portrait ? width * 0.47 : frameLeft - width * 0.009;
 	const rightLimit = portrait ? width * 0.61 : frameRight + width * 0.02;
 
 	return {
 		portrait,
-		portraitPhone,
+		showDecor,
+		hudLift: 0,
 		floor,
 		hudTop,
 		platformFloor: PRACTICE_ART.platform.floor,
@@ -145,19 +129,24 @@ function composePractice({ width, height }: Screen) {
 		frameY,
 		frameFoot,
 		golfer: {
-			left: laneLeft + platformWidth * (portrait ? 0.08 : compact ? 0.018 : 0.0045),
+			left: laneLeft + platformWidth * (portrait ? 0.08 : compact ? 0.018 : 0.0285),
 			right: leftLimit,
 			maxHeight: portrait
 				? Math.max(0, decorBudget - 5)
 				: Math.max(
 						0,
-						Math.min(height * 0.652, floor - (compact ? compactBrandHeight : brandBottom + 14)),
+						Math.min(
+							height * 0.652,
+							floor - platformHeight * 0.18 - (compact ? compactBrandHeight : brandBottom + 14),
+						),
 					),
 		},
 		dispenser: {
 			left: rightLimit,
 			right: laneRight - platformWidth * (portrait ? 0.09 : 0.036),
-			maxHeight: portrait ? Math.max(0, decorBudget * 0.87) : height * 0.433,
+			maxHeight: portrait
+				? Math.max(0, decorBudget * 0.87)
+				: height * 0.433 * (compact ? 0.77 : 0.73),
 		},
 	};
 }
@@ -170,4 +159,15 @@ export function getPracticeLayout(screen: Screen) {
 		cached = { ...screen, layout: composePractice(screen) };
 	}
 	return cached.layout;
+}
+
+export function getDispenserPlacement(layout: ReturnType<typeof getPracticeLayout>) {
+	const width = Math.max(
+		0,
+		Math.min(
+			layout.dispenser.maxHeight * (694 / 960),
+			layout.dispenser.right - layout.dispenser.left,
+		),
+	);
+	return { width, height: width * (960 / 694), right: layout.dispenser.right, floor: layout.floor };
 }

@@ -238,8 +238,3 @@ export const initMockRgs = () => {
 		return originalFetch(input, init);
 	};
 };
-
-// Immediate module-level self-initialization when running in browser
-if (typeof window !== 'undefined') {
-	initMockRgs();
-}

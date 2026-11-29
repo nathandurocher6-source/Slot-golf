@@ -3,6 +3,7 @@
 	import { onMount, type Snippet } from 'svelte';
 
 	import { waitForTimeout } from 'utils-shared/wait';
+	import { stateI18nDerived } from 'state-shared';
 
 	import OnHotkey from './OnHotkey.svelte';
 
@@ -33,10 +34,6 @@
 	});
 </script>
 
-<div>
-	{@render props.children()}
-</div>
-
 <OnHotkey hotkey="Escape" onpress={closeModal} />
 
 <div class="pop-up-wrap" class:disabled style={`z-index: ${props.zIndex};`}>
@@ -57,7 +54,12 @@
 
 		{#if !props.persistent}
 			<div class="close-button-wrap" style="--zIndex: {zIndexInternal.closeButton}">
-				<button class="close-button" data-test="close-button" onclick={closeModal}>×</button>
+				<button
+					class="close-button"
+					data-test="close-button"
+					aria-label={stateI18nDerived.translate('Close')}
+					onclick={closeModal}>×</button
+				>
 			</div>
 		{/if}
 		{@render props.children()}

@@ -1,149 +1,117 @@
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
-
-	import { requestAuthenticate, requestReplay } from 'rgs-requests';
-	import { stateUrlDerived, stateBet, stateConfig, stateModal, stateUi } from 'state-shared';
+	import { playerRgsError, requestAuthenticate, requestReplay } from 'rgs-requests';
+	import { readBetRules, stateUrlDerived, stateBet, stateConfig, stateModal, stateUi } from 'state-shared';
 	import { API_AMOUNT_MULTIPLIER, MOST_USED_BET_INDEXES } from 'constants-shared/bet';
 
-	type Props = { children: Snippet };
-
-	const props: Props = $props();
-
-	let authenticated = $state(false);
-
-	const authenticate = async () => {
-		try {
-			const authenticateData = await requestAuthenticate({
-				rgsUrl: stateUrlDerived.rgsUrl(),
-				sessionID: stateUrlDerived.sessionID(),
-				language: stateUrlDerived.lang(),
-			});
-
-			// error
-			if (authenticateData?.error) throw authenticateData;
-
-			// balance
-			if (authenticateData?.balance) {
-				// Example of authenticateData.balance
-				// {
-				// 		"amount": 10000000000000000,
-				// 		"currency": "USD"
-				// },
-				stateBet.currency = authenticateData.balance.currency;
-				stateBet.balanceAmount = authenticateData.balance.amount / API_AMOUNT_MULTIPLIER;
-			}
-
-			// config
-			if (authenticateData?.config) {
-				// Example of authenticateData.config
-				// {
-				// 	"gameID": "37_test-lines",
-				// 	"minBet": 100000,
-				// 	"maxBet": 1000000000,
-				// 	"stepBet": 10000,
-				// 	"defaultBetLevel": 1000000,
-				// 	"betLevels": [100000, 200000, ..., 1000000000],
-				// 	"betModes": {},
-				// 	"jurisdiction": {
-				// 			"socialCasino": false,
-				// 			"disabledFullscreen": false,
-				// 			"disabledTurbo": false,
-				// 			"disabledSuperTurbo": false,
-				// 			"disabledAutoplay": false,
-				// 			"disabledSlamstop": false,
-				// 			"disabledSpacebar": false,
-				// 			"disabledBuyFeature": false,
-				// 			"displayNetPosition": false,
-				// 			"displayRTP": false,
-				// 			"displaySessionTimer": false,
-				// 			"minimumRoundDuration": 0
-				// 	}
-				// }
-				stateConfig.jurisdiction = authenticateData?.config?.jurisdiction;
-				stateConfig.betAmountOptions = (authenticateData.config?.betLevels || []).map(
-					(level) => level / API_AMOUNT_MULTIPLIER,
-				);
-				const maxIndex = stateConfig.betAmountOptions.length - 1;
-				stateConfig.betMenuOptions = stateConfig.betAmountOptions.filter((_, index) =>
-					MOST_USED_BET_INDEXES.includes(index) || index === maxIndex,
-				);
-			}
-
-			// round
-			if (authenticateData?.round) {
-				// Example of authenticateData.round 
-				// {
-				// 	"betID": 62277967,
-				// 	"amount": 1000000,
-				// 	"payout": 33400000,
-				// 	"payoutMultiplier": 33.4,
-				// 	"active": true,
-				// 	"state": [...],
-				// 	"mode": "BONUS",
-				// 	"event": null
-				// }
-
-				if(authenticateData.round?.state) {
-					// @ts-ignore
-					stateBet.betToResume =  authenticateData.round;
-				}
-
-				if(authenticateData.round?.amount) {
-					const betAmountValue =
-						authenticateData.round.amount > 0
-							? authenticateData.round.amount / API_AMOUNT_MULTIPLIER
-							: 0;
-					stateBet.betAmount = betAmountValue;
-					stateBet.wageredBetAmount = betAmountValue;
-				}
-
-				if (authenticateData.round?.mode) {
-					stateBet.activeBetModeKey = authenticateData.round.mode;
-				};
-			}
-		} catch (error) {
-			console.error(error);
-			stateModal.modal = { name: 'error', error };
-		}
+	type Props = {
+		children: Snippet;
+		strict?: boolean;
+		allowLocal?: boolean;
+		language?: string;
+		onError?: (message: string) => void;
+		onAuthenticated?: (data: Awaited<ReturnType<typeof requestAuthenticate>>) => void;
 	};
+	const props: Props = $props();
+	let ready = $state(false);
 
-	const handleReplay = async () => {
-		stateBet.betAmount = (stateUrlDerived.amount() / API_AMOUNT_MULTIPLIER) || 0;
-		stateBet.wageredBetAmount = (stateUrlDerived.amount() / API_AMOUNT_MULTIPLIER) || 0;
-		stateBet.activeBetModeKey = stateUrlDerived.mode();
+	async function authenticate() {
+		const rgsUrl = stateUrlDerived.rgsUrl();
+		const sessionID = stateUrlDerived.sessionID();
+		if (props.strict && !props.allowLocal && (!rgsUrl.trim() || !sessionID.trim())) {
+			throw { error: 'ERR_VAL' };
+		}
 
-		const data = await requestReplay({
+		const data = await requestAuthenticate({
+			rgsUrl,
+			sessionID,
+			language: props.language ?? stateUrlDerived.lang(),
+		});
+		if (data?.error) throw data;
+		if (props.strict && (!data?.config || !Number.isSafeInteger(data.balance?.amount) ||
+			!data.balance?.currency)) throw new Error('Incomplete authentication response');
+
+		if (data.balance) {
+			stateBet.currency = data.balance.currency;
+			stateBet.balanceAmount = data.balance.amount / API_AMOUNT_MULTIPLIER;
+		}
+		if (data.config) {
+			if (data.config.jurisdiction) stateConfig.jurisdiction = data.config.jurisdiction;
+			const rules = props.strict ? readBetRules(data.config) : null;
+			stateConfig.betRules = rules;
+			const levels = rules?.levels ?? data.config.betLevels ?? [];
+			stateConfig.betAmountOptions = levels.map((level) => level / API_AMOUNT_MULTIPLIER);
+			stateConfig.betMenuOptions = props.strict
+				? stateConfig.betAmountOptions
+				: stateConfig.betAmountOptions.filter((_, index, all) =>
+					MOST_USED_BET_INDEXES.includes(index) || index === all.length - 1,
+				);
+			const defaultLevel = rules?.defaultBetLevel ?? data.config.defaultBetLevel;
+			if (defaultLevel !== undefined && levels.includes(defaultLevel)) {
+				stateBet.betAmount = stateBet.wageredBetAmount = defaultLevel / API_AMOUNT_MULTIPLIER;
+			}
+		}
+
+		const round = data.round;
+		if (round?.active && props.strict && (!Array.isArray(round.state) || round.state.length === 0 ||
+			typeof round.amount !== 'number' || !Number.isSafeInteger(round.amount) || round.amount <= 0)) {
+			throw new Error('Incomplete active round');
+		}
+		if (round && (round.active || !props.strict)) {
+			if (Array.isArray(round.state)) stateBet.betToResume = round as NonNullable<typeof stateBet.betToResume>;
+			if (round.amount && round.amount > 0) {
+				stateBet.betAmount = stateBet.wageredBetAmount = round.amount / API_AMOUNT_MULTIPLIER;
+			}
+			if (round.mode) stateBet.activeBetModeKey = round.mode;
+		}
+		props.onAuthenticated?.(data);
+	}
+
+	async function replay() {
+		const amount = stateUrlDerived.amount();
+		const wager = Number.isSafeInteger(amount) && amount > 0 ? amount / API_AMOUNT_MULTIPLIER : 0;
+		stateBet.betAmount = stateBet.wageredBetAmount = wager;
+		const request = {
 			rgsUrl: stateUrlDerived.rgsUrl(),
 			game: stateUrlDerived.game(),
 			mode: stateUrlDerived.mode(),
 			version: stateUrlDerived.version(),
 			event: stateUrlDerived.event(),
-		});
-
-		if(data) {
-			// @ts-ignore
-			stateBet.betToResume = {
-				...data,
-				event: '0',
-				active: true,
-				mode: stateUrlDerived.mode(),
-			};
+		};
+		if (props.strict && Object.values(request).some((value) => !value.trim())) return;
+		stateBet.activeBetModeKey = request.mode;
+		const data = await requestReplay(request);
+		if (data && Array.isArray(data.state) && data.state.length) {
+			stateBet.betToResume = { ...data, event: '0', active: true, mode: request.mode };
 		}
-	};
+	}
 
 	onMount(async () => {
-		if(stateUrlDerived.replay()) {
+		if (stateUrlDerived.replay()) {
 			stateUi.config.mode = 'replay';
-			await handleReplay();
-		} else {
-			stateUi.config.mode = 'default';
-			await authenticate();
-		};
+			try {
+				await replay();
+			} catch {
+				stateBet.betToResume = null;
+			}
+			ready = true;
+			return;
+		}
 
-		authenticated = true;
+		stateUi.config.mode = 'default';
+		try {
+			await authenticate();
+			ready = true;
+		} catch (error) {
+			if (props.onError) props.onError(playerRgsError(error));
+			else {
+				stateModal.modal = { name: 'error', error };
+				ready = !props.strict;
+			}
+		}
 	});
 </script>
 
-{#if authenticated}
+{#if ready}
 	{@render props.children()}
 {/if}

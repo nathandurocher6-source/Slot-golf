@@ -202,6 +202,10 @@ export interface components {
 			feature?: boolean;
 		};
 		ConfigObject: {
+			minBet?: number;
+			maxBet?: number;
+			stepBet?: number;
+			gameModes?: { mode: string; costMultiplier: number; maxBet?: number }[];
 			betLevels?: number[];
 			betModes?: {
 				BASE?: components['schemas']['Config'];
@@ -246,7 +250,7 @@ export interface components {
 		req_play: {
 			sessionID: components['schemas']['SessionID'];
 			amount: components['schemas']['Amount'];
-			currency: components['schemas']['Currency'];
+			currency?: components['schemas']['Currency'];
 			mode: components['schemas']['Mode'];
 			meta?: components['schemas']['Meta'];
 		};

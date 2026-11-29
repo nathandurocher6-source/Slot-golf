@@ -10,19 +10,14 @@ export function recordBookEvent<TBookEvent extends BaseBookEvent>({
 	bookEvent: TBookEvent;
 }) {
 	if (PUBLIC_CHROMATIC || stateUrlDerived.replay()) {
-		console.log('mock request end-event:', { index: bookEvent.index, type: bookEvent.type });
 		return;
 	}
 
-	try {
-		requestEndEvent({
-			eventIndex: bookEvent.index,
-			rgsUrl: stateUrlDerived.rgsUrl(),
-			sessionID: stateUrlDerived.sessionID(),
-		});
-	} catch (error) {
-		console.error(error);
-	}
+	void requestEndEvent({
+		eventIndex: bookEvent.index,
+		rgsUrl: stateUrlDerived.rgsUrl(),
+		sessionID: stateUrlDerived.sessionID(),
+	}).catch(() => {});
 }
 
 export function checkIsMultipleRevealEvents<TBookEvent extends BaseBookEvent>({

@@ -22,7 +22,7 @@ FOREGROUNDS = {
     'tee_socket': ((750, 378), (192, 160)),
     'retractable_tee': ((625, 210), (96, 132)),
     'golf_ball': ((623, 647), (256, 256)),
-    'golfer_address': ((325, 455), (850, 1190)),
+    'golfer_address': ((325, 455), None),
 }
 
 # White/black and saturated plate colors can leak into partially transparent
@@ -74,7 +74,8 @@ def prepare_foreground(image, seed, limit):
         raise ValueError('Foreground cleanup left no visible artwork')
     image = image.crop(bbox)
     # Pillow resamples RGBA via premultiplied alpha for this filter.
-    image.thumbnail(limit, Image.Resampling.LANCZOS)
+    if limit is not None:
+        image.thumbnail(limit, Image.Resampling.LANCZOS)
     pixels = np.array(image)
     pixels[pixels[:, :, 3] <= 2] = 0
     return Image.fromarray(pixels), bbox

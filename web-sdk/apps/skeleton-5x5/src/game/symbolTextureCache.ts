@@ -30,15 +30,15 @@ export const getMultiplierLabelTexture = (value: number): PIXI.Texture => {
 	const ctx = canvas.getContext('2d');
 	if (!ctx) return PIXI.Texture.EMPTY;
 
-	const label = `x${value}`;
+	const label = `×${value}`;
 	const fontSize = label.length >= 4 ? 34 : 42;
 	ctx.font = `900 ${fontSize}px system-ui, sans-serif`;
 	ctx.textAlign = 'center';
 	ctx.textBaseline = 'middle';
 	ctx.lineJoin = 'round';
-	ctx.lineWidth = 7;
-	ctx.strokeStyle = '#211104';
-	ctx.fillStyle = '#fffdf1';
+	ctx.lineWidth = 4;
+	ctx.strokeStyle = '#fafff4';
+	ctx.fillStyle = '#103126';
 	ctx.strokeText(label, 64, 29, 116);
 	ctx.fillText(label, 64, 29, 116);
 

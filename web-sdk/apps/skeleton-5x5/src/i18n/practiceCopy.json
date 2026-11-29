@@ -1,0 +1,325 @@
+{
+	"BONUS": ["BONUS", "BONO"],
+	"CONFIRM BONUS": ["CONFIRMER LE BONUS", "CONFIRMAR BONO"],
+	"CLOSE": ["FERMER", "CERRAR"],
+	"BASE BET": ["MISE DE BASE", "APUESTA BASE"],
+	"COST PER SPIN": ["COÛT PAR TOUR", "COSTE POR GIRO"],
+	"TOTAL COST": ["COÛT TOTAL", "COSTE TOTAL"],
+	"Unavailable at this amount or balance.": [
+		"Option indisponible avec ce montant ou ce solde.",
+		"Opción no disponible con este importe o saldo."
+	],
+	"CANCEL": ["ANNULER", "CANCELAR"],
+	"CONFIRM": ["CONFIRMER", "CONFIRMAR"],
+	"SELECT": ["SÉLECTIONNER", "ELEGIR"],
+	"TURN OFF BOOST": ["DÉSACTIVER L’OPTION", "DESACTIVAR LA OPCIÓN"],
+	"Reload to check your round.": [
+		"Rechargez le jeu pour vérifier votre tour.",
+		"Recarga el juego para consultar tu ronda."
+	],
+	"Choose an available amount.": [
+		"Choisissez un montant disponible.",
+		"Elige un importe disponible."
+	],
+	"Balance too low for this play.": [
+		"Solde insuffisant pour ce tour.",
+		"Saldo insuficiente para esta ronda."
+	],
+	"Menu and settings": ["Menu et paramètres", "Menú y ajustes"],
+	"Information and win table": [
+		"Informations et tableau des gains",
+		"Información y tabla de premios"
+	],
+	"Information and paytable": ["Informations et tableau des gains", "Información y tabla de pagos"],
+	"RETURN": ["RETOUR", "RETORNO"],
+	"WIN": ["GAIN", "PREMIO"],
+	"Spin": ["Lancer", "Girar"],
+	"Stop spin": ["Arrêter le tour", "Detener giro"],
+	"Spin (Space)": ["Lancer (Espace)", "Girar (Espacio)"],
+	"SPIN": ["LANCER", "GIRAR"],
+	"STOP": ["ARRÊT", "PARAR"],
+	"Decrease play amount": ["Réduire le montant de jeu", "Reducir el importe de juego"],
+	"Decrease bet": ["Réduire la mise", "Reducir apuesta"],
+	"Choose play amount": ["Choisir le montant de jeu", "Elegir el importe de juego"],
+	"Choose bet": ["Choisir la mise", "Elegir apuesta"],
+	"PLAY": ["JOUER", "JUGAR"],
+	"BET": ["MISE", "APUESTA"],
+	"TOTAL PLAY": ["JEU TOTAL", "JUEGO TOTAL"],
+	"TOTAL BET": ["MISE TOTALE", "APUESTA TOTAL"],
+	"Increase play amount": ["Augmenter le montant de jeu", "Aumentar el importe de juego"],
+	"Increase bet": ["Augmenter la mise", "Aumentar apuesta"],
+	"Turbo": ["Turbo", "Turbo"],
+	"Stop auto play": ["Arrêter le jeu auto", "Detener juego automático"],
+	"Auto play": ["Jeu automatique", "Juego automático"],
+	"AUTO PLAY": ["JEU AUTO", "AUTO"],
+	"Sound": ["Son", "Sonido"],
+	"Mute sound": ["Couper le son", "Silenciar"],
+	"Unmute sound": ["Rétablir le son", "Activar sonido"],
+	"ON": ["ACTIF", "SÍ"],
+	"OFF": ["INACTIF", "NO"],
+	"MENU": ["MENU", "MENÚ"],
+	"INFO": ["INFO", "INFO"],
+	"BALANCE": ["SOLDE", "SALDO"],
+	"TURBO": ["TURBO", "TURBO"],
+	"SOUND": ["SON", "SONIDO"],
+	"BASE GAME": ["JEU DE BASE", "JUEGO BASE"],
+	"Standard 5x5 Cluster cascading spin.": [
+		"Tour standard sur la grille 5×5 avec groupes et cascades.",
+		"Giro estándar en la cuadrícula 5×5 con grupos y cascadas."
+	],
+	"BASE": ["BASE", "BASE"],
+	"SPINNING...": ["TOUR EN COURS…", "GIRANDO…"],
+	"CADDIE BOOSTER": ["OPTION CADDIE", "OPCIÓN CADDIE"],
+	"Increases the frequency of Free Spins. The total cost per spin is shown before activation.": [
+		"Augmente la fréquence des tours gratuits. Le coût total par tour est affiché avant l’activation.",
+		"Aumenta la frecuencia de giros gratis. El coste total por giro se muestra antes de activar la opción."
+	],
+	"Increases the frequency of Free Spins.": [
+		"Augmente la fréquence des tours gratuits.",
+		"Aumenta la frecuencia de giros gratis."
+	],
+	"ACTIVATE": ["ACTIVER", "ACTIVAR"],
+	"BOOSTER 3X": ["OPTION ×3", "OPCIÓN ×3"],
+	"BONUS BOOSTER ACTIVE": ["OPTION CADDIE ACTIVE", "OPCIÓN CADDIE ACTIVA"],
+	"GOOD LUCK": ["BONNE CHANCE", "BUENA SUERTE"],
+	"BOOSTER 3X ACTIVE": ["OPTION ×3 ACTIVE", "OPCIÓN ×3 ACTIVA"],
+	"CHAMPIONSHIP BONUS": ["BONUS CHAMPIONNAT", "BONO CAMPEONATO"],
+	"CHAMPIONSHIP BONUS BUY": ["ACHAT BONUS CHAMPIONNAT", "COMPRA DEL BONO CAMPEONATO"],
+	"Starts Free Spins with at least three Scatter flags and a progressive multiplier.": [
+		"Lance les tours gratuits avec au moins trois drapeaux Scatter et un multiplicateur progressif.",
+		"Inicia los giros gratis con al menos tres banderas Scatter y un multiplicador progresivo."
+	],
+	"Direct entry into Free Spins with progressive multiplier.": [
+		"Accès direct aux tours gratuits avec un multiplicateur progressif.",
+		"Acceso directo a los giros gratis con multiplicador progresivo."
+	],
+	"GET BONUS": ["OUVRIR LE BONUS", "OBTENER BONO"],
+	"BUY BONUS": ["ACHETER LE BONUS", "COMPRAR BONO"],
+	"BONUS BUY 100X": ["BONUS ×100", "BONO ×100"],
+	"READY TO BUY BONUS": ["BONUS DISPONIBLE", "BONO DISPONIBLE"],
+	"FREE SPINS TRIGGERED": ["TOURS GRATUITS DÉCLENCHÉS", "GIROS GRATIS ACTIVADOS"],
+	"BONUS BUY": ["ACHAT DE BONUS", "COMPRA DE BONO"],
+	"TAP TO PLAY": ["TOUCHEZ POUR JOUER", "TOCA PARA JUGAR"],
+	"LOADING": ["CHARGEMENT", "CARGANDO"],
+	"Loading {name}": ["Chargement de {name}", "Cargando {name}"],
+	"RELOAD": ["RECHARGER", "RECARGAR"],
+	"Could not start the local game.": [
+		"Le jeu local n’a pas pu démarrer.",
+		"No se pudo iniciar el juego local."
+	],
+	"Your session or request is invalid. Reload the game to reconnect.": [
+		"Votre session ou votre requête est invalide. Rechargez le jeu pour vous reconnecter.",
+		"Tu sesión o solicitud no es válida. Recarga el juego para volver a conectarte."
+	],
+	"Your balance is too low for this play. Select a lower amount.": [
+		"Votre solde est insuffisant pour ce tour. Choisissez un montant inférieur.",
+		"Tu saldo es insuficiente para esta ronda. Elige un importe inferior."
+	],
+	"A play limit was reached. Check your account limits.": [
+		"Une limite de jeu a été atteinte. Vérifiez les limites de votre compte.",
+		"Se alcanzó un límite de juego. Consulta los límites de tu cuenta."
+	],
+	"The game service is busy. Wait a moment before trying again.": [
+		"Le service de jeu est occupé. Patientez avant de réessayer.",
+		"El servicio de juego está ocupado. Espera un momento antes de volver a intentarlo."
+	],
+	"The game service could not confirm the request. Reload to recover your round.": [
+		"Le service n’a pas pu confirmer la requête. Rechargez le jeu pour récupérer votre tour.",
+		"El servicio no pudo confirmar la solicitud. Recarga el juego para recuperar tu ronda."
+	],
+	"This amount is unavailable for the selected mode. Choose another amount.": [
+		"Ce montant est indisponible dans le mode sélectionné. Choisissez un autre montant.",
+		"Este importe no está disponible en el modo seleccionado. Elige otro importe."
+	],
+	"Could not reach the game service. Reload to check your round.": [
+		"Connexion au service de jeu impossible. Rechargez le jeu pour vérifier votre tour.",
+		"No se pudo contactar con el servicio de juego. Recarga el juego para consultar tu ronda."
+	],
+	"Replay": ["Rediffusion", "Repetición"],
+	"PLAY AMOUNT": ["MONTANT DU TOUR", "IMPORTE DEL GIRO"],
+	"PLAY COST": ["COÛT RÉEL", "COSTE REAL"],
+	"RETURN MULTIPLIER": ["MULTIPLICATEUR DU RETOUR", "MULTIPLICADOR DEL RETORNO"],
+	"PLAY AGAIN": ["REVOIR", "VER DE NUEVO"],
+	"Replay unavailable. Check the event link and try again.": [
+		"Rediffusion indisponible. Vérifiez le lien et réessayez.",
+		"Repetición no disponible. Comprueba el enlace e inténtalo de nuevo."
+	],
+	"FREE SPINS": ["TOURS GRATUITS", "GIROS GRATIS"],
+	"FREE SPINS COMPLETE": ["FIN DES TOURS GRATUITS", "FIN DE LOS GIROS GRATIS"],
+	"WITH PROGRESSIVE MULTIPLIERS": [
+		"AVEC MULTIPLICATEURS PROGRESSIFS",
+		"CON MULTIPLICADORES PROGRESIVOS"
+	],
+	"TOTAL ROUND RETURN": ["RETOUR TOTAL DU TOUR", "RETORNO TOTAL DE LA RONDA"],
+	"TAP TO CONTINUE": ["TOUCHEZ POUR CONTINUER", "TOCA PARA CONTINUAR"],
+	"TAP TO SKIP": ["TOUCHEZ POUR PASSER", "TOCA PARA SALTAR"],
+	"BELOW PLAY COST": ["INFÉRIEUR AU COÛT DU TOUR", "INFERIOR AL COSTE DEL GIRO"],
+	"EQUAL TO PLAY COST": ["ÉGAL AU COÛT DU TOUR", "IGUAL AL COSTE DEL GIRO"],
+	"FREE SPINS LEFT": ["TOURS GRATUITS RESTANTS", "GIROS GRATIS RESTANTES"],
+	"GLOBAL MULTIPLIER": ["MULTIPLICATEUR GLOBAL", "MULTIPLICADOR GLOBAL"],
+	"MULTIPLIER": ["MULTIPLICATEUR", "MULTIPLICADOR"],
+	"CLUSTER RETURN": ["GAIN DU GROUPE", "PREMIO DEL GRUPO"],
+	"TOTAL RETURN": ["RETOUR TOTAL", "RETORNO TOTAL"],
+	"BIG WIN": ["GROS GAIN", "GRAN PREMIO"],
+	"MEGA WIN": ["MÉGA GAIN", "MEGAPREMIO"],
+	"SUPER MEGA WIN": ["SUPER MÉGA GAIN", "SUPERMEGAPREMIO"],
+	"MAX WIN": ["GAIN MAXIMAL", "PREMIO MÁXIMO"],
+	"MAX": ["MAX", "MÁX."],
+	"BET MENU": ["CHOIX DE LA MISE", "MENÚ DE APUESTA"],
+	"SELECT YOUR BET": ["CHOISISSEZ VOTRE MISE", "ELIGE TU APUESTA"],
+	"MASTER VOLUME": ["VOLUME GÉNÉRAL", "VOLUMEN PRINCIPAL"],
+	"MUSIC VOLUME": ["VOLUME DE LA MUSIQUE", "VOLUMEN DE LA MÚSICA"],
+	"SOUND EFFECT VOLUME": ["VOLUME DES EFFETS SONORES", "VOLUMEN DE LOS EFECTOS"],
+	"AUTO SPINS": ["TOURS AUTOMATIQUES", "GIROS AUTOMÁTICOS"],
+	"NUMBER OF ROUNDS": ["NOMBRE DE TOURS", "NÚMERO DE RONDAS"],
+	"ADVANCED": ["OPTIONS AVANCÉES", "OPCIONES AVANZADAS"],
+	"SINGLE WIN LIMIT": ["LIMITE DE GAIN PAR TOUR", "LÍMITE DE PREMIO POR RONDA"],
+	"LOSS LIMIT": ["LIMITE DE PERTE", "LÍMITE DE PÉRDIDA"],
+	"START AUTOPLAY": ["DÉMARRER LE JEU AUTO", "INICIAR JUEGO AUTOMÁTICO"],
+	"NOTIFICATION": ["NOTIFICATION", "AVISO"],
+	"AUTO PLAY HAS STOPPED DUE TO": [
+		"LE JEU AUTO S’EST ARRÊTÉ POUR LA RAISON SUIVANTE",
+		"EL JUEGO AUTOMÁTICO SE HA DETENIDO POR EL SIGUIENTE MOTIVO"
+	],
+	"INSUFFICIENT FUNDS TO PLACE THIS BET. PLEASE ADD FUNDS TO YOUR ACCOUNT OR LOWER THE BET LEVEL.": [
+		"SOLDE INSUFFISANT. CHOISISSEZ UNE MISE INFÉRIEURE.",
+		"SALDO INSUFICIENTE. ELIGE UNA APUESTA INFERIOR."
+	],
+	"LOSS LIMIT REACHED": ["LIMITE DE PERTE ATTEINTE", "LÍMITE DE PÉRDIDA ALCANZADO"],
+	"SINGLE WIN LIMIT REACHED": ["LIMITE DE GAIN ATTEINTE", "LÍMITE DE PREMIO ALCANZADO"],
+	"SETTINGS": ["PARAMÈTRES", "AJUSTES"],
+	"RULES & PAYOUTS": ["RÈGLES ET GAINS", "REGLAS Y PREMIOS"],
+	"Close rules": ["Fermer les règles", "Cerrar las reglas"],
+	"Payouts": ["Gains", "Premios"],
+	"Bonus & Symbols": ["Bonus et symboles", "Bonos y símbolos"],
+	"Game Rules": ["Règles du jeu", "Reglas del juego"],
+	"Payouts shown for your current bet of": [
+		"Gains affichés pour votre mise de",
+		"Premios indicados para tu apuesta de"
+	],
+	"HIGH-PAYING SYMBOLS": ["SYMBOLES À GAINS ÉLEVÉS", "SÍMBOLOS DE PREMIO ALTO"],
+	"LOW-PAYING SYMBOLS": ["SYMBOLES À GAINS FAIBLES", "SÍMBOLOS DE PREMIO BAJO"],
+	"SPECIAL SYMBOLS": ["SYMBOLES SPÉCIAUX", "SÍMBOLOS ESPECIALES"],
+	"TITANIUM DRIVER": ["DRIVER EN TITANE", "DRIVER DE TITANIO"],
+	"CARBON & BLUE CLUBHEAD": ["TÊTE BLEUE EN CARBONE", "CABEZAL AZUL DE CARBONO"],
+	"GOLF CART": ["VOITURETTE DE GOLF", "CARRITO DE GOLF"],
+	"BLUE AND WHITE, RED BAG": ["BLEU ET BLANC, SAC ROUGE", "AZUL Y BLANCO, BOLSA ROJA"],
+	"CHROME IRON": ["FER CHROMÉ", "HIERRO CROMADO"],
+	"POLISHED STEEL HEAD": ["TÊTE EN ACIER POLI", "CABEZAL DE ACERO PULIDO"],
+	"GOLF TEES": ["TEES DE GOLF", "TEES DE GOLF"],
+	"WOODEN PAIR": ["PAIRE EN BOIS", "PAR DE MADERA"],
+	"ACE (A)": ["AS (A)", "AS (A)"],
+	"GREEN ACE": ["AS DU GREEN", "AS DEL GREEN"],
+	"KING (K)": ["ROI (K)", "REY (K)"],
+	"FAIRWAY KING": ["ROI DU FAIRWAY", "REY DE LA CALLE"],
+	"QUEEN (Q)": ["DAME (Q)", "REINA (Q)"],
+	"PUTTING QUEEN": ["DAME DU PUTTING", "REINA DEL PUTT"],
+	"JACK (J)": ["VALET (J)", "JOTA (J)"],
+	"CADDIE JACK": ["VALET CADDIE", "JOTA CADDIE"],
+	"TEN (10)": ["DIX (10)", "DIEZ (10)"],
+	"SCORE TEN": ["SCORE DIX", "PUNTUACIÓN DIEZ"],
+	"WILD TROPHY (W)": ["TROPHÉE JOKER (W)", "TROFEO COMODÍN (W)"],
+	"The gold trophy substitutes for every regular symbol to complete or extend winning clusters on the 5×5 grid.": [
+		"Le trophée doré remplace tout symbole ordinaire pour compléter ou agrandir les groupes gagnants sur la grille 5×5.",
+		"El trofeo dorado sustituye a cualquier símbolo normal para completar o ampliar grupos ganadores en la cuadrícula 5×5."
+	],
+	"SCATTER FLAG (S)": ["DRAPEAU SCATTER (S)", "BANDERA SCATTER (S)"],
+	"Land at least three Scatter flags anywhere on the grid to trigger Free Spins.": [
+		"Obtenez au moins trois drapeaux Scatter, où qu’ils soient sur la grille, pour déclencher les tours gratuits.",
+		"Consigue al menos tres banderas Scatter en cualquier lugar de la cuadrícula para activar los giros gratis."
+	],
+	"{count} Scatters award {spins} Free Spins": [
+		"{count} Scatters donnent {spins} tours gratuits",
+		"{count} Scatters conceden {spins} giros gratis"
+	],
+	"Retrigger. During Free Spins, 3 Scatters add 5 spins, 4 add 8, and 5 or more add 10.": [
+		"Redéclenchement. Pendant les tours gratuits, 3 Scatters ajoutent 5 tours, 4 en ajoutent 8 et 5 ou plus en ajoutent 10.",
+		"Reactivación. Durante los giros gratis, 3 Scatters añaden 5 giros, 4 añaden 8 y 5 o más añaden 10."
+	],
+	"MULTIPLIER BALL (M)": ["BALLE MULTIPLICATRICE (M)", "BOLA MULTIPLICADORA (M)"],
+	"White golf balls carry one of these multipliers.": [
+		"Les balles de golf blanches portent l’un de ces multiplicateurs.",
+		"Las bolas de golf blancas llevan uno de estos multiplicadores."
+	],
+	"Base game. When a spin has a winning cluster, add the visible ball values at the end of the cascades and apply that total to the spin's cluster return.": [
+		"Jeu de base. Lorsqu’un tour contient un groupe gagnant, les valeurs des balles visibles en fin de cascades s’ajoutent. Ce total multiplie le gain des groupes du tour.",
+		"Juego base. Si un giro contiene un grupo ganador, se suman los valores de las bolas visibles al final de las cascadas. Ese total multiplica el premio de los grupos del giro."
+	],
+	"Free Spins. The global multiplier starts at ×1. On a winning spin, visible ball values at the end of its cascades increase the global multiplier, which applies to the spin return and carries over to the next Free Spin.": [
+		"Tours gratuits. Le multiplicateur global commence à ×1. Lors d’un tour gagnant, les valeurs des balles visibles en fin de cascades augmentent ce multiplicateur. Il s’applique au gain du tour et se reporte au tour gratuit suivant.",
+		"Giros gratis. El multiplicador global comienza en ×1. En un giro ganador, los valores de las bolas visibles al final de las cascadas aumentan el multiplicador global. Este se aplica al retorno del giro y se conserva para el siguiente giro gratis."
+	],
+	"GAME SPECIFICATIONS": ["CARACTÉRISTIQUES DU JEU", "CARACTERÍSTICAS DEL JUEGO"],
+	"GRID": ["GRILLE", "CUADRÍCULA"],
+	"5×5 Cluster Pays": ["Groupes sur grille 5×5", "Grupos en cuadrícula 5×5"],
+	"RTP IN EACH MODE": ["RTP DE CHAQUE MODE", "RTP DE CADA MODO"],
+	"MAX WIN IN EACH MODE": ["GAIN MAXIMAL DE CHAQUE MODE", "PREMIO MÁXIMO DE CADA MODO"],
+	"VOLATILITY": ["VOLATILITÉ", "VOLATILIDAD"],
+	"Very High": ["Très élevée", "Muy alta"],
+	"{value}× Base Bet": ["{value}× la mise de base", "{value}× la apuesta base"],
+	"Tumbles. Five or more matching symbols connected horizontally or vertically form a winning cluster. The winning symbols disappear. Symbols above drop, and new symbols fill the gaps.": [
+		"Cascades. Au moins cinq symboles identiques reliés horizontalement ou verticalement forment un groupe gagnant. Les symboles gagnants disparaissent. Ceux du dessus descendent et de nouveaux symboles comblent les espaces.",
+		"Cascadas. Cinco o más símbolos iguales conectados horizontal o verticalmente forman un grupo ganador. Los símbolos ganadores desaparecen. Los de arriba caen y los nuevos símbolos llenan los espacios."
+	],
+	"Activate it before a spin to increase the frequency of Free Spins. The total cost per spin is shown in the controls.": [
+		"Activez cette option avant un tour pour augmenter la fréquence des tours gratuits. Le coût total par tour est indiqué dans les commandes.",
+		"Activa esta opción antes de girar para aumentar la frecuencia de los giros gratis. El coste total por giro aparece en los controles."
+	],
+	"Starts Free Spins with at least three guaranteed Scatters.": [
+		"Lance les tours gratuits avec au moins trois Scatters garantis.",
+		"Inicia los giros gratis con al menos tres Scatters garantizados."
+	],
+	"The round ends immediately when the total reaches {value} times the base bet, and the maximum win is added to the balance.": [
+		"Le tour se termine immédiatement lorsque le total atteint {value} fois la mise de base, et le gain maximal est ajouté au solde.",
+		"La ronda termina de inmediato cuando el total alcanza {value} veces la apuesta base y el premio máximo se añade al saldo."
+	],
+	"General disclaimer. Malfunction voids all wins and plays. A consistent internet connection is required. Reload the game after a disconnection to finish any uncompleted rounds. Expected return is calculated over many plays. This display is illustrative and does not represent a physical device. Wins are settled according to the amount received from the Remote Game Server. TM and © 2026 Engine.": [
+		"Avertissement général. Tout dysfonctionnement annule les gains et les tours. Une connexion internet stable est nécessaire. Après une déconnexion, rechargez le jeu pour terminer tout tour interrompu. Le retour attendu est calculé sur un grand nombre de tours. Cet affichage est illustratif et ne représente aucun appareil physique. Les gains sont réglés selon le montant communiqué par le serveur de jeu distant. TM et © 2026 Engine.",
+		"Aviso general. Un fallo anula todos los premios y jugadas. Se requiere una conexión estable a internet. Tras una desconexión, recarga el juego para completar las rondas pendientes. El retorno esperado se calcula a lo largo de muchas jugadas. Esta pantalla es ilustrativa y no representa un dispositivo físico. Los premios se liquidan según el importe comunicado por el servidor de juego remoto. TM y © 2026 Engine."
+	],
+	"CONTROLS": ["COMMANDES", "CONTROLES"],
+	"{spin} starts a round. Space does the same where enabled. {stop} skips the remaining reel animation where permitted.": [
+		"{spin} lance un tour. La barre d’espace fait de même lorsqu’elle est activée. {stop} passe la fin de l’animation des rouleaux lorsque c’est autorisé.",
+		"{spin} inicia una ronda. La barra espaciadora hace lo mismo cuando está habilitada. {stop} salta el resto de la animación de los rodillos cuando está permitido."
+	],
+	"− / + choose the previous or next available bet. Select the amount to open the full list.": [
+		"− / + choisissent la mise disponible précédente ou suivante. Sélectionnez le montant pour ouvrir la liste complète.",
+		"− / + eligen la apuesta disponible anterior o siguiente. Selecciona el importe para abrir la lista completa."
+	],
+	"TURBO speeds up the display when available.": [
+		"TURBO accélère l’affichage lorsqu’il est disponible.",
+		"TURBO acelera la presentación cuando está disponible."
+	],
+	"{auto} opens the round count and stop limits. Confirm the settings to start. Select {stop} to stop the series.": [
+		"{auto} ouvre le nombre de tours et les limites d’arrêt. Confirmez les réglages pour démarrer. Sélectionnez {stop} pour arrêter la série.",
+		"{auto} abre el número de rondas y los límites de parada. Confirma los ajustes para empezar. Selecciona {stop} para detener la serie."
+	],
+	"BONUS opens the feature menu. On desktop, use the ball dispenser. Review the cost and confirm the option, or turn off an active Caddie Booster from its card.": [
+		"BONUS ouvre le menu des options. Sur ordinateur, utilisez le distributeur de balles. Vérifiez le coût et confirmez votre choix, ou désactivez l’option Caddie sur sa carte.",
+		"BONO abre el menú de opciones. En ordenador, usa el dispensador de bolas. Comprueba el coste y confirma la opción, o desactiva la opción Caddie desde su tarjeta."
+	],
+	"{menu} opens settings, including sound levels. {sound} switches the game audio on or off.": [
+		"{menu} ouvre les paramètres, dont les volumes. {sound} active ou coupe l’audio du jeu.",
+		"{menu} abre los ajustes, incluido el volumen. {sound} activa o desactiva el audio del juego."
+	],
+	"INFO opens these rules and symbol values. Select × or press Escape to close the panel.": [
+		"INFO ouvre les règles et les valeurs des symboles. Sélectionnez × ou appuyez sur Échap pour fermer le panneau.",
+		"INFO abre las reglas y los valores de los símbolos. Selecciona × o pulsa Esc para cerrar el panel."
+	],
+	"{play} / {again} runs the recorded round in Replay. {sound} controls the replay audio.": [
+		"{play} / {again} lance le tour enregistré dans la rediffusion. {sound} commande le son de la rediffusion.",
+		"{play} / {again} reproduce la ronda grabada. {sound} controla el audio de la repetición."
+	],
+	"DEMO MODE": ["MODE DÉMO", "MODO DEMO"],
+	"AUDIO": ["AUDIO", "AUDIO"],
+	"DISABLE": ["DÉSACTIVER", "DESACTIVAR"],
+	"-": ["−", "−"],
+	"+": ["+", "+"],
+	"AUTO SPIN": ["TOURS AUTO", "GIRO AUTOMÁTICO"],
+	"PAYTABLE": ["TABLE DES GAINS", "TABLA DE PAGOS"],
+	"SOUND ON": ["SON ACTIVÉ", "SONIDO ACTIVADO"],
+	"SOUND OFF": ["SON COUPÉ", "SONIDO DESACTIVADO"],
+	"EXIT": ["QUITTER", "SALIR"],
+	"HOME": ["ACCUEIL", "INICIO"],
+	"Close": ["Fermer", "Cerrar"]
+}

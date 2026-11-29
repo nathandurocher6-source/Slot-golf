@@ -5,13 +5,15 @@
 
 	const { spinning }: { spinning: boolean } = $props();
 	const reduceMotion = new MediaQuery('(prefers-reduced-motion: reduce)');
-	// Atlas dimensions from scripts/render_spin_ball.py.
-	const columns = 8;
-	const rows = 6;
+	// 24 existing views packed by scripts/pack_spin_frames.py.
+	const columns = 6;
+	const rows = 4;
 	const frameCount = columns * rows;
 	const cellSize = 176;
 	const maxSpeed = 1.05; // revolutions per second
 	let atlas: HTMLImageElement | undefined = $state();
+	let decoded = $state(false);
+	let visible = $state(true);
 	let motion = $state<'idle' | 'accelerating' | 'spinning' | 'slowing'>('idle');
 	let running = false;
 	let speed = 0;
@@ -20,12 +22,16 @@
 	let animation: number | undefined;
 	let frame = 0;
 
-	function stop() {
+	function stop(reset = false) {
 		if (animation !== undefined) cancelAnimationFrame(animation);
 		animation = undefined;
 		previousTime = undefined;
 		speed = 0;
 		motion = 'idle';
+		if (reset) {
+			turns = frame = 0;
+			atlas?.style.setProperty('transform', 'translate3d(0,0,0)');
+		}
 	}
 
 	function draw(time: number) {
@@ -55,21 +61,42 @@
 	}
 
 	$effect(() => {
-		running = spinning && !reduceMotion.current;
-		if (reduceMotion.current) {
-			stop();
-		} else if (atlas && (running || speed > 0) && animation === undefined) {
+		running = spinning && !reduceMotion.current && visible;
+		if (reduceMotion.current || !visible) {
+			stop(true);
+		} else if (decoded && atlas && (running || speed > 0) && animation === undefined) {
 			animation = requestAnimationFrame(draw);
 		}
 	});
 
-	onDestroy(stop);
+	$effect(() => {
+		const sync = () => (visible = !document.hidden);
+		sync();
+		document.addEventListener('visibilitychange', sync);
+		return () => document.removeEventListener('visibilitychange', sync);
+	});
+	$effect(() => {
+		const image = atlas;
+		if (image)
+			void image.decode().then(
+				() => (decoded = true),
+				() => {},
+			);
+	});
+	onDestroy(() => stop());
 </script>
 
-<span class="spin-sphere" data-motion={motion} aria-hidden="true">
+<span class="spin-sphere" data-motion={motion} data-frames={frameCount} aria-hidden="true">
+	{#if !decoded}<img
+			class="fallback"
+			src={golfAssetUrl('golf-ball')}
+			alt=""
+			draggable="false"
+		/>{/if}
 	<img
 		bind:this={atlas}
-		src={golfAssetUrl('spin-ball')}
+		class:decoded
+		src={golfAssetUrl('spin-ball-24')}
 		alt=""
 		draggable="false"
 		width={columns * cellSize}
@@ -82,7 +109,7 @@
 	.spin-sphere {
 		display: block;
 		position: relative;
-		width: 79%;
+		width: 81%;
 		aspect-ratio: 1;
 		overflow: hidden;
 		border-radius: 50%;
@@ -95,5 +122,13 @@
 		height: auto;
 		max-width: none;
 		transform: translate3d(0, 0, 0);
+		visibility: hidden;
+	}
+	.decoded,
+	.fallback {
+		visibility: visible;
+	}
+	.fallback {
+		width: 100%;
 	}
 </style>

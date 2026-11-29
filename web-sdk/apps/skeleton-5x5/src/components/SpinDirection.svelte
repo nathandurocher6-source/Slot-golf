@@ -9,27 +9,55 @@
 	let angle = 0;
 	let speed = 0;
 	let moving = false;
+	let braking:
+		| { start: number; angle: number; travel: number; duration: number; entry: number }
+		| undefined;
+
+	function rest() {
+		cancelAnimationFrame(frame);
+		frame = previous = speed = angle = 0;
+		braking = undefined;
+		arrow.style.rotate = '0deg';
+	}
 
 	function tick(now: number) {
 		const elapsed = previous ? Math.min((now - previous) / 1000, 0.05) : 1 / 60;
 		previous = now;
-		const target = moving ? 465 : 0;
-		speed += (target - speed) * (1 - Math.exp(-elapsed / (moving ? 0.15 : 0.115)));
-		angle = (angle + speed * elapsed) % 360;
-		arrow.style.rotate = `${angle}deg`;
-		if (!moving && speed < 8) {
-			speed = 0;
-			frame = 0;
-			previous = 0;
+		if (moving) {
+			braking = undefined;
+			speed += (465 - speed) * (1 - Math.exp(-elapsed / 0.15));
+			angle = (angle + speed * elapsed) % 360;
 		} else {
-			frame = requestAnimationFrame(tick);
+			if (!braking) {
+				const remainder = (360 - angle) % 360;
+				const travel = remainder < 38 ? remainder + 360 : remainder;
+				const duration = Math.max(0.22, Math.min(0.66, (2.2 * travel) / Math.max(240, speed)));
+				braking = {
+					start: now,
+					angle,
+					travel,
+					duration,
+					entry: Math.min(speed, (2.9 * travel) / duration),
+				};
+			}
+			const { start, angle: initial, travel, duration, entry } = braking;
+			const t = (now - start) / (1000 * duration);
+			if (t >= 1) {
+				rest();
+				return;
+			}
+			// Hermite interpolation preserves entry speed and reaches the home angle at zero speed.
+			angle =
+				(initial + (3 * t ** 2 - 2 * t ** 3) * travel + t * (1 - t) ** 2 * entry * duration) % 360;
+			speed = ((6 * t - 6 * t ** 2) * travel) / duration + (1 - 4 * t + 3 * t ** 2) * entry;
 		}
+		arrow.style.rotate = `${angle}deg`;
+		frame = requestAnimationFrame(tick);
 	}
 
 	function sync() {
 		if (document.hidden || reducedMotion.current) {
-			cancelAnimationFrame(frame);
-			frame = previous = speed = 0;
+			rest();
 			return;
 		}
 		if (!frame && moving) frame = requestAnimationFrame(tick);
@@ -49,7 +77,12 @@
 </script>
 
 <svg bind:this={arrow} class="spin-direction" viewBox="0 0 100 100" fill="none" aria-hidden="true">
-	<path d="M31 89 A43 43 0 1 1 92 59 M83 50 L92 60 L99 51" />
+	<path class="arc" d="M27.37 72.63 A32 32 0 1 1 68.35 76.21" />
+	<path
+		class="tip"
+		d="M-8 -8 Q-9 -9 -6 -9 L11 -1 Q13 0 11 1 L-6 9 Q-9 9 -8 7 L-5 0Z"
+		transform="translate(68.35 76.21) rotate(145)"
+	/>
 </svg>
 
 <style>
@@ -62,10 +95,13 @@
 		pointer-events: none;
 		overflow: visible;
 	}
-	path {
-		stroke: #295e45;
-		stroke-width: 3.2;
+	.arc {
+		stroke: #124631;
+		stroke-width: 7.4;
 		stroke-linecap: round;
 		stroke-linejoin: round;
+	}
+	.tip {
+		fill: #124631;
 	}
 </style>

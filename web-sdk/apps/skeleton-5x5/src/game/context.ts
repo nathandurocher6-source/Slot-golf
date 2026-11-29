@@ -3,6 +3,7 @@ import { setContextXstate, getContextXstate } from 'utils-xstate';
 import { setContextLayout, getContextLayout } from 'utils-layout';
 import { setContextApp, getContextApp } from 'pixi-svelte';
 import { stateMeta, stateBet, stateConfig } from 'state-shared';
+import { t } from '../i18n/practiceI18n';
 
 import { eventEmitter, type EmitterEvent } from './eventEmitter';
 import { stateXstate, stateXstateDerived } from './stateXstate';
@@ -11,9 +12,8 @@ import { stateApp } from './stateApp';
 
 import { stateGame, stateGameDerived } from './stateGame.svelte';
 import { i18nDerived } from '../i18n/i18nDerived';
-import { initMockRgs } from './mockRgs';
 
-export const initBetModes = () => {
+export const initBetModes = (gameModes?: { mode: string; costMultiplier: number }[]) => {
 	const baseMeta = {
 		mode: 'base',
 		costMultiplier: 1.0,
@@ -32,7 +32,7 @@ export const initBetModes = () => {
 			dialog: 'Standard 5x5 Cluster cascading spin.',
 			button: 'BASE',
 			betAmountLabel: 'BASE',
-			tickerIdle: 'GREYBOX 5X5 STUDIO',
+			tickerIdle: 'PRACTICE PANIC!',
 			tickerSpin: 'SPINNING...',
 			bannerText: '',
 		},
@@ -53,9 +53,10 @@ export const initBetModes = () => {
 			button: '',
 		},
 		text: {
-			title: 'BONUS BOOSTER',
-			dialog: '3x bet cost. Triples your chance of triggering FREE SPINS with elevated Scatter drops.',
-			description: 'Greatly increases the chance of landing Scatter (S) symbols.',
+			title: 'CADDIE BOOSTER',
+			dialog:
+				'Increases the frequency of Free Spins. The total cost per spin is shown before activation.',
+			description: 'Increases the frequency of Free Spins.',
 			button: 'ACTIVATE',
 			betAmountLabel: 'BOOSTER 3X',
 			tickerIdle: 'BONUS BOOSTER ACTIVE',
@@ -79,10 +80,10 @@ export const initBetModes = () => {
 			button: '',
 		},
 		text: {
-			title: 'BONUS BUY',
-			dialog: '100x bet cost. Guaranteed 3+ Scatters on the first spin to immediately trigger the FREE SPINS round with progressive multiplier.',
+			title: 'CHAMPIONSHIP BONUS BUY',
+			dialog: 'Starts Free Spins with at least three Scatter flags and a progressive multiplier.',
 			description: 'Direct entry into Free Spins with progressive multiplier.',
-			button: 'BUY 100X',
+			button: 'BUY BONUS',
 			betAmountLabel: 'BONUS BUY 100X',
 			tickerIdle: 'READY TO BUY BONUS',
 			tickerSpin: 'FREE SPINS TRIGGERED',
@@ -90,6 +91,15 @@ export const initBetModes = () => {
 		},
 		maxWin: 100000,
 	};
+
+	for (const meta of [baseMeta, boosterMeta, buyMeta]) {
+		const cost = gameModes?.find((mode) => mode.mode?.toLowerCase() === meta.mode)?.costMultiplier;
+		if (typeof cost === 'number' && Number.isFinite(cost) && cost > 0) meta.costMultiplier = cost;
+	}
+	for (const meta of [baseMeta, boosterMeta, buyMeta]) {
+		const copy: Record<string, string> = meta.text;
+		for (const key of Object.keys(copy)) copy[key] = t(copy[key]);
+	}
 
 	stateMeta.betModeMeta = {
 		base: baseMeta,
@@ -99,7 +109,6 @@ export const initBetModes = () => {
 };
 
 export const setContext = () => {
-	initMockRgs();
 	initBetModes();
 
 	// Baseline defaults for local dev server & Storybook

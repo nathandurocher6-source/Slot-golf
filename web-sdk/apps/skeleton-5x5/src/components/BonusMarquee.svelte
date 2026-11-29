@@ -9,6 +9,7 @@
 </script>
 
 <script lang="ts">
+	import { t } from '../i18n/practiceI18n';
 	import { BaseSprite, Container, PIXI } from 'pixi-svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { Tween } from 'svelte/motion';
@@ -75,7 +76,6 @@
 			stopPulse();
 			const { signal } = (animation = new AbortController());
 			if (increased) {
-				context.eventEmitter.broadcast({ type: 'soundOnce', name: 'sfx_multiplier_update' });
 				const animate = visible && !reduceMotion.current;
 				if (animate) void pulse.set(1.13, { duration: 140, easing: cubicOut });
 				if (!(await animationDelay(140, signal))) return;
@@ -105,7 +105,7 @@
 		<Container x={-offset}>
 			{@render scorePlate()}
 			<StudioText
-				text="FREE SPINS LEFT"
+				text={t('FREE SPINS LEFT')}
 				y={-height * 0.2}
 				size={11}
 				maxWidth={width * 0.77}
@@ -116,7 +116,7 @@
 		<Container x={offset} scale={pulse.current}>
 			{@render scorePlate()}
 			<StudioText
-				text="GLOBAL MULTIPLIER"
+				text={t('GLOBAL MULTIPLIER')}
 				y={-height * 0.2}
 				size={11}
 				maxWidth={width * 0.77}
