@@ -6,6 +6,7 @@
 	import type { PracticeLighting } from '../game/practiceLighting';
 	import { PRACTICE_PLANES } from '../game/practicePlanes';
 	import { studioTexture } from '../game/studioVisuals';
+	import GolferBreathing from './GolferBreathing.svelte';
 	import ScenerySprite from './ScenerySprite.svelte';
 
 	type Props = {
@@ -64,17 +65,14 @@
 <Container {x} y={floor} {scale} zIndex={PRACTICE_PLANES.props} label="GolferStation">
 	{@render shoeShadow(0.45, 0.953, 0.31, 'Rear shoe contact shadow')}
 	{@render shoeShadow(0.141, 0.99, 0.32, 'Front shoe contact shadow')}
-	<ScenerySprite
+	<GolferBreathing
 		{native}
-		{projection}
-		texture={golfer}
-		asset="golfer-address"
 		{warm}
-		x={0}
-		width={golfer.width}
-		{height}
-		label="Golfer at address"
-		y={golferTop}
+		{x}
+		y={floor}
+		{scale}
+		texture={golfer}
+		top={golferTop}
 		tint={lighting.scenery}
 	/>
 	<ScenerySprite
