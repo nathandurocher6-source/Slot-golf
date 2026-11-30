@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
+	import { stateUrlDerived } from 'state-shared';
+	import { roundDisplay } from '../game/roundDisplay.svelte';
 	import { getContext } from '../game/context';
 	import { getDispenserPlacement, getPracticeLayout } from '../game/practiceLayout';
 	import type { PracticeLighting } from '../game/practiceLighting';
@@ -23,6 +26,14 @@
 	const dispenser = $derived(studioTexture(assets, 'ball-dispenser'));
 	const dispenserPlacement = $derived(getDispenserPlacement(layout));
 	const dispenserWidth = $derived(dispenserPlacement.width);
+	let shot = $state(0);
+	let seen: typeof roundDisplay.receipt;
+	$effect(() => {
+		const receipt = roundDisplay.receipt;
+		if (!roundDisplay.settled || !receipt || receipt === seen) return;
+		seen = receipt;
+		if (!stateUrlDerived.replay() && receipt.outcome === 'above') shot = untrack(() => shot + 1);
+	});
 </script>
 
 <div class="practice-native-scene" aria-hidden="true">
@@ -115,6 +126,7 @@
 			zIndex={PRACTICE_PLANES.props}
 		/>
 		<GolferStation
+			{shot}
 			x={layout.golfer.left}
 			floor={layout.floor - layout.platformHeight * 0.18}
 			maxWidth={layout.golfer.right - layout.golfer.left}

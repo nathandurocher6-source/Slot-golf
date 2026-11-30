@@ -3,15 +3,16 @@
 	import { MediaQuery } from 'svelte/reactivity';
 	import { PIXI, getContextParent } from 'pixi-svelte';
 	import { getContext } from '../game/context';
+	import { getPracticeBackdrop } from '../game/practiceLayout';
 	import { PRACTICE_PLANES } from '../game/practicePlanes';
 	import { studioTexture } from '../game/studioVisuals';
 
 	const { enabled = true, sunset }: { enabled?: boolean; sunset: number } = $props();
 	const SETTINGS = {
-		firstPass: 7800,
-		pause: [21000, 39000],
-		duration: [6500, 9100],
-		maxBirds: 4,
+		firstPass: 3700,
+		pause: [2600, 7100],
+		duration: [5300, 7200],
+		maxBirds: 5,
 		frameWidth: 32,
 		frameHeight: 20,
 		frameCount: 3,
@@ -48,7 +49,41 @@
 		flock.addChild(bird);
 		return bird;
 	});
-	getContextParent().addToParent(flock);
+	const parent = getContextParent();
+	const sky = new PIXI.Graphics({ label: 'Practice sky opening' });
+	parent.addToParent(sky);
+	parent.addToParent(flock);
+	flock.mask = sky;
+	const heights = new Float32Array(SETTINGS.maxBirds);
+	const speeds = new Float32Array(SETTINGS.maxBirds);
+	const depths = new Float32Array(SETTINGS.maxBirds);
+	const wingRates = new Float32Array(SETTINGS.maxBirds);
+
+	$effect(() => {
+		// The two approved backdrops share the timber silhouette. Trace the sky
+		// side of the sloped roof, with a slight margin over its sunlit edge.
+		const source = studioTexture(context.stateApp.loadedAssets, 'background');
+		const projection = getPracticeBackdrop(screen, source);
+		const width = source.width * projection.scale;
+		const height = source.height * projection.scale;
+		const x = projection.x - width / 2;
+		const y = projection.y - height / 2;
+		sky
+			.clear()
+			.poly([
+				x + width * 0.065,
+				y,
+				x + width,
+				y,
+				x + width,
+				y + height * 0.365,
+				x + width * 0.266,
+				y + height * 0.365,
+				x + width * 0.266,
+				y + height * 0.208,
+			])
+			.fill(0xffffff);
+	});
 
 	const randomBetween = (min: number, max: number) => min + (max - min) * Math.random();
 	const wingCycle = [0, 1, 2, 1];
@@ -87,15 +122,19 @@
 			if (!document.hidden) delay = setTimeout(launch, wait);
 		}
 		function launch() {
-			activeCount = 2 + Math.floor(Math.random() * 3);
+			activeCount = 2 + Math.floor(Math.random() * (SETTINGS.maxBirds - 1));
 			flyRight = Math.random() < 0.55;
-			flightY = randomBetween(0.08, 0.18);
+			flightY = randomBetween(0.095, 0.231);
 			flightCurve = randomBetween(0.011, 0.034);
 			duration = randomBetween(SETTINGS.duration[0], SETTINGS.duration[1]);
 			elapsed = 0;
 			for (let i = 0; i < sprites.length; i++) {
 				sprites[i].visible = i < activeCount;
-				sprites[i].alpha = randomBetween(0.42, 0.65);
+				sprites[i].alpha = randomBetween(0.44, 0.67);
+				heights[i] = randomBetween(-0.014, 0.017);
+				speeds[i] = randomBetween(0.94, 1.07);
+				depths[i] = randomBetween(0.75, 1.06);
+				wingRates[i] = randomBetween(104, 156);
 			}
 			flock.visible = true;
 			ticker.add(draw);
@@ -112,18 +151,22 @@
 			const size = Math.min(18, Math.max(9, screen.width * 0.014));
 			for (let i = 0; i < activeCount; i++) {
 				const bird = sprites[i];
-				const x = progress * (screen.width + 178) - 35 - i * size * 1.62;
+				const x =
+					(progress + Math.sin(Math.PI * progress) * (speeds[i] - 1)) *
+						(screen.width + 160 + i * size * 1.38) -
+					52 -
+					i * size * 1.38;
 				bird.position.set(
 					flyRight ? x : screen.width - x,
-					screen.height * (flightY - flightCurve * Math.sin(Math.PI * progress)) +
+					screen.height * (flightY + heights[i] - flightCurve * Math.sin(Math.PI * progress)) +
 						i * size * 0.34 +
 						Math.sin(progress * 7 + i) * 2,
 				);
-				const scale = (size * (1 - i * 0.058)) / SETTINGS.frameWidth;
+				const scale = (size * depths[i] * (1 - i * 0.044)) / SETTINGS.frameWidth;
 				bird.scale.set(scale * direction, scale);
 				bird.rotation = direction * (0.055 - progress * 0.095);
 				bird.texture =
-					frames[wingCycle[Math.floor(elapsed / (124 + 9 * i) + 2 * i) % wingCycle.length]];
+					frames[wingCycle[Math.floor(elapsed / wingRates[i] + 2 * i) % wingCycle.length]];
 			}
 		}
 		function visibilityChanged() {
