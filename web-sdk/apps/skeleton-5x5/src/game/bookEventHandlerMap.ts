@@ -8,6 +8,7 @@ import { playBookEvent } from './utils';
 import { stateGame, stateGameDerived } from './stateGame.svelte';
 import type { BookEvent, BookEventOfType, BookEventContext } from './typesBookEvent';
 import type { Position } from './types';
+import { clusterWinDisplay } from './clusterWinDisplay';
 
 const animateSymbols = async ({ positions }: { positions: Position[] }) => {
 	eventEmitter.broadcast({ type: 'boardShow' });
@@ -43,19 +44,7 @@ export const bookEventHandlerMap: BookEventHandlerMap<BookEvent, BookEventContex
 		const promise2 = async () => {
 			await eventEmitter.broadcastAsync({
 				type: 'showClusterWinAmounts',
-				wins: bookEvent.wins.map((win) => {
-					const overlayReel = win.meta?.overlay?.reel ?? win.positions?.[0]?.reel ?? 2;
-					const overlayRow = win.meta?.overlay?.row ?? win.positions?.[0]?.row ?? 2;
-					const winWithoutMult = win.meta?.winWithoutMult ?? win.win ?? 0;
-					const globalMult = win.meta?.globalMult ?? 1;
-					return {
-						win: winWithoutMult,
-						mult: globalMult,
-						result: winWithoutMult * globalMult,
-						reel: overlayReel,
-						row: overlayRow,
-					};
-				}),
+				wins: bookEvent.wins.map(clusterWinDisplay),
 			});
 		};
 
@@ -91,12 +80,20 @@ export const bookEventHandlerMap: BookEventHandlerMap<BookEvent, BookEventContex
 	setTotalWin: async (bookEvent: BookEventOfType<'setTotalWin'>) => {
 		stateBet.winBookEventAmount = bookEvent.amount;
 	},
-	freeSpinTrigger: async (bookEvent: BookEventOfType<'freeSpinTrigger'>) => {
+	freeSpinTrigger: async (
+		bookEvent: BookEventOfType<'freeSpinTrigger'>,
+		{ bookEvents }: BookEventContext,
+	) => {
 		// animate scatters
 		await animateSymbols({ positions: bookEvent.positions });
 		// show free spin intro
 		await eventEmitter.broadcastAsync({ type: 'uiHide' });
-		await eventEmitter.broadcastAsync({ type: 'transition' });
+		await eventEmitter.broadcastAsync({
+			type: 'transition',
+			freeSpinEntry:
+				bookEvents.some((event) => event.type === 'reveal') &&
+				!bookEvents.some((event) => event.type === 'createBonusSnapshot'),
+		});
 		eventEmitter.broadcast({ type: 'freeSpinIntroShow' });
 		eventEmitter.broadcast({ type: 'soundMusic', name: 'bgm_freespin' });
 		await eventEmitter.broadcastAsync({

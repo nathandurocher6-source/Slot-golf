@@ -18,6 +18,15 @@
 		native: boolean;
 		projection?: { x: number; y: number; scale: number };
 		cropHeight?: number;
+		textureScale?: { x: number; y: number };
+		sourceView?: {
+			x: number;
+			y: number;
+			width: number;
+			height: number;
+			sourceWidth: number;
+			sourceHeight: number;
+		};
 		shadow?: boolean;
 		warm?: boolean;
 	};
@@ -37,6 +46,8 @@
 		native,
 		projection,
 		cropHeight = 1,
+		textureScale,
+		sourceView,
 		shadow = false,
 		warm = false,
 	}: Props = $props();
@@ -67,7 +78,17 @@
 		style:--sprite-color={shadow ? `#${tint.toString(16).padStart(6, '0')}` : undefined}
 	>
 		{#if !shadow}
-			<img src={url} alt="" draggable="false" style:height={`${100 / cropHeight}%`} />
+			<img
+				src={url}
+				alt=""
+				draggable="false"
+				style:width={sourceView
+					? `${(100 * sourceView.sourceWidth) / sourceView.width}%`
+					: undefined}
+				style:height={`${sourceView ? (100 * sourceView.sourceHeight) / sourceView.height : 100 / cropHeight}%`}
+				style:margin-left={sourceView ? `${(-100 * sourceView.x) / sourceView.width}%` : undefined}
+				style:top={sourceView ? `${(-100 * sourceView.y) / sourceView.height}%` : undefined}
+			/>
 		{/if}
 	</div>
 {:else}
@@ -76,8 +97,9 @@
 		{label}
 		{x}
 		{y}
-		{width}
-		{height}
+		width={textureScale ? undefined : width}
+		height={textureScale ? undefined : height}
+		scale={textureScale}
 		{anchor}
 		{zIndex}
 		{tint}
@@ -92,6 +114,7 @@
 		overflow: hidden;
 	}
 	img {
+		position: relative;
 		display: block;
 		width: 100%;
 	}

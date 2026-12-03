@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { Tween } from 'svelte/motion';
 	import { cubicOut } from 'svelte/easing';
 	import {
@@ -12,12 +13,16 @@
 	import { OnHotkey } from 'components-shared';
 	import { numberToCurrencyString } from 'utils-shared/amount';
 	import { getContext } from '../game/context';
+	import { showIntactDispenser } from '../game/shatteredPractice';
+	import { DISPENSER_HIT_AREA } from '../game/dispenserArt';
 	import { getDispenserPlacement, getPracticeLayout } from '../game/practiceLayout';
 	import { t } from '../i18n/practiceI18n';
 	import { branding } from '../game/branding';
+	import { golfAssetUrl } from '../game/golfAssets';
+	import HudIcon from './HudIcon.svelte';
 	import SpinDirection from './SpinDirection.svelte';
 	import SpinBall from './SpinBall.svelte';
-	import { bookDisplayUnits, formatRoundUnits, roundDisplay } from '../game/roundDisplay.svelte';
+	import { bookDisplayUnits, formatRoundPayout, roundDisplay } from '../game/roundDisplay.svelte';
 
 	const context = getContext();
 	const layout = $derived(getPracticeLayout(context.stateLayoutDerived.canvasSizes()));
@@ -25,8 +30,35 @@
 	const dispenser = $derived(getDispenserPlacement(layout));
 	const social = $derived(stateUrlDerived.social());
 
-	const { championship, presentation }: { championship: boolean; presentation: boolean } = $props();
+	const {
+		championship,
+		presentation,
+		entryTime,
+	}: { championship: boolean; presentation: boolean; entryTime: number } = $props();
 	let stopDisabled = $state(false);
+	let menuOpen = $state(false);
+	let menuButton: HTMLButtonElement;
+	let menuPanel = $state<HTMLDivElement>();
+	const bonusDisabled = $derived(
+		!isIdle || presentation || !!stateModal.modal || stateConfig.rgsBlocked,
+	);
+
+	async function toggleMenu() {
+		menuOpen = !menuOpen;
+		if (menuOpen) {
+			await tick();
+			menuPanel?.querySelector('button')?.focus();
+		}
+	}
+
+	function closeMenu(restoreFocus = false) {
+		menuOpen = false;
+		if (restoreFocus) menuButton?.focus();
+	}
+
+	$effect(() => {
+		if (menuOpen && (presentation || !!stateModal.modal)) closeMenu();
+	});
 
 	const isIdle = $derived(context.stateXstateDerived.isIdle());
 	const reelsMoving = $derived(
@@ -69,7 +101,7 @@
 	});
 
 	const safeWinAnimated = $derived(Number(winTween.current) || 0);
-	const winDisplay = $derived(formatRoundUnits(Math.round(safeWinAnimated)));
+	const winDisplay = $derived(formatRoundPayout(Math.round(safeWinAnimated)));
 	const hasWin = $derived(receipt?.outcome === 'above');
 
 	const safeBalance = $derived(Number(stateBet.balanceAmount) || 0);
@@ -88,7 +120,7 @@
 	const canDecrease = $derived(isIdle && previousBet !== undefined);
 
 	const spinOrStop = () => {
-		if (presentation || stateModal.modal) return;
+		if (presentation || stateModal.modal || menuOpen) return;
 		context.eventEmitter.broadcast({ type: 'soundPressBet' });
 
 		if (isIdle) {
@@ -171,45 +203,65 @@
 	});
 </script>
 
+<svelte:window
+	onkeydown={(event) => {
+		if (menuOpen && event.key === 'Escape') {
+			event.preventDefault();
+			closeMenu(true);
+		}
+	}}
+/>
+
 <OnHotkey
 	hotkey="Space"
-	disabled={presentation ||
+	disabled={menuOpen ||
+		presentation ||
 		!!stateModal.modal ||
 		stateConfig.jurisdiction?.disabledSpacebar ||
 		(isIdle && !canAffordBet)}
 	onpress={spinOrStop}
 />
-<header class="studio-top-bar" class:championship>
+
+<header class="studio-top-bar">
 	<img src={branding.logo} class="golf-logo" alt={branding.title} draggable="false" />
 	{#if !layout.showDecor && !championship && !stateConfig.jurisdiction?.disabledBuyFeature}
 		<button
 			class="bonus-shortcut"
-			disabled={!isIdle || presentation || !!stateModal.modal || stateConfig.rgsBlocked}
-			onclick={openBuyBonus}>{t('BONUS')}</button
+			disabled={bonusDisabled}
+			onclick={openBuyBonus}
+			aria-haspopup="dialog"
 		>
+			{t('BONUS')}
+		</button>
 	{/if}
 </header>
 
-{#if layout.showDecor && !championship && !stateConfig.jurisdiction?.disabledBuyFeature}
-	<button
-		class="dispenser-bonus"
-		disabled={!isIdle || presentation || !!stateModal.modal || stateConfig.rgsBlocked}
-		aria-label={t('BONUS')}
-		style:left={`${dispenser.right - dispenser.width}px`}
-		style:top={`${dispenser.floor - dispenser.height * 0.998}px`}
-		style:width={`${dispenser.width}px`}
-		style:height={`${dispenser.height}px`}
-		onclick={openBuyBonus}
+{#if layout.showDecor && showIntactDispenser(entryTime)}
+	<div
+		class="dispenser-hit"
+		style:left={dispenser.left + 'px'}
+		style:top={dispenser.top + 'px'}
+		style:width={dispenser.width + 'px'}
+		style:height={dispenser.height + 'px'}
 	>
-		<span>{t('BONUS')}</span>
-	</button>
+		<img class="dispenser-halo" src={golfAssetUrl('dispenser-halo')} alt="" draggable="false" />
+		{#if entryTime < 0 && !championship && !stateConfig.jurisdiction?.disabledBuyFeature}
+			<button
+				class="dispenser-bonus"
+				disabled={bonusDisabled}
+				aria-label={t('BONUS')}
+				aria-haspopup="dialog"
+				style:clip-path={'polygon(' + DISPENSER_HIT_AREA + ')'}
+				onclick={openBuyBonus}
+			></button>
+		{/if}
+	</div>
 {/if}
 
 <div
 	class="studio-hud-bar"
-	class:championship
 	inert={presentation || !!stateModal.modal}
-	style:--practice-hud-lift={`${lift}px`}
+	style:--practice-hud-lift={lift + 'px'}
 >
 	{#if isIdle && !canAffordBet}
 		<p class="wager-notice" role="status" id="play-unavailable">
@@ -220,40 +272,126 @@
 					: t('Balance too low for this play.')}
 		</p>
 	{/if}
-	<div class="hud-west">
-		<div class="hud-left">
-			<button
-				class="hud-icon-btn menu-btn"
-				onclick={openSettings}
-				aria-label={t('Menu and settings')}>{t('MENU')}</button
+
+	<button
+		class="hud-control turbo-btn"
+		class:active={isTurbo}
+		disabled={stateConfig.jurisdiction?.disabledTurbo}
+		onclick={toggleTurbo}
+		aria-pressed={isTurbo}
+		aria-label={t('Turbo')}
+		title={t('Turbo')}
+	>
+		<HudIcon name="turbo" />
+	</button>
+
+	<div
+		class="menu-slot"
+		onfocusout={(event) => {
+			if (!event.currentTarget.contains(event.relatedTarget as Node | null)) closeMenu();
+		}}
+	>
+		<button
+			class="hud-control menu-btn"
+			bind:this={menuButton}
+			onclick={toggleMenu}
+			aria-expanded={menuOpen}
+			aria-controls={menuOpen ? 'practice-menu' : undefined}
+			aria-label={t('Menu and settings')}
+			title={t('MENU')}
+		>
+			<HudIcon name="menu" />
+		</button>
+		{#if menuOpen}
+			<div
+				class="menu-panel"
+				id="practice-menu"
+				bind:this={menuPanel}
+				role="group"
+				aria-label={t('MENU')}
 			>
-			<button
-				class="hud-icon-btn info-btn"
-				onclick={openPayTable}
-				aria-label={social ? t('Information and win table') : t('Information and paytable')}
-				>{t('INFO')}</button
+				<button
+					onclick={openPayTable}
+					aria-label={social ? t('Information and win table') : t('Information and paytable')}
+				>
+					<HudIcon name="info" />{t('INFO')}
+				</button>
+				<button onclick={openSettings}><HudIcon name="settings" />{t('SETTINGS')}</button>
+				<button
+					onclick={toggleSound}
+					aria-label={t('Sound')}
+					aria-pressed={soundOn}
+					title={soundOn ? t('Mute sound') : t('Unmute sound')}
+				>
+					<HudIcon name={soundOn ? 'sound' : 'mute'} />
+					{t('SOUND')} <span class="sound-state">{soundOn ? t('ON') : t('OFF')}</span>
+				</button>
+			</div>
+		{/if}
+	</div>
+
+	<div class="meter-box balance-meter">
+		<small>{t('BALANCE')}</small>
+		<span class="meter-val" style:--digits={balanceDisplay.length} title={balanceDisplay}
+			>{balanceDisplay}</span
+		>
+	</div>
+	<div class="meter-box win-meter">
+		<small>{receipt?.payout && !hasWin ? t('RETURN') : t('WIN')}</small>
+		<span class="meter-val win-val" style:--digits={winDisplay.length} title={winDisplay}
+			>{winDisplay}</span
+		>
+	</div>
+
+	<div class="bet-selector">
+		<button
+			class="hud-control bet-step-btn"
+			disabled={!canDecrease}
+			onclick={decreaseBet}
+			aria-label={social ? t('Decrease play amount') : t('Decrease bet')}>−</button
+		>
+		<button
+			class="bet-val-btn meter-box"
+			onclick={() => (stateModal.modal = { name: 'betAmountMenu' })}
+			aria-label={social ? t('Choose play amount') : t('Choose bet')}
+		>
+			<small
+				>{betCostMultiplier === 1
+					? social
+						? t('PLAY')
+						: t('BET')
+					: social
+						? t('TOTAL PLAY')
+						: t('TOTAL BET')}</small
 			>
-		</div>
-		<div class="hud-meters">
-			<div class="meter-box">
-				<small>{t('BALANCE')}</small><span
-					class="meter-val"
-					style:--digits={balanceDisplay.length}
-					title={balanceDisplay}>{balanceDisplay}</span
-				>
-			</div>
-			<div class="meter-box" class:has-win={hasWin}>
-				<small>{receipt?.payout && !hasWin ? t('RETURN') : t('WIN')}</small><span
-					class="meter-val win-val"
-					style:--digits={winDisplay.length}
-					title={winDisplay}>{winDisplay}</span
-				>
-			</div>
-		</div>
+			<strong class="meter-val" style:--digits={betDisplay.length} title={betDisplay}
+				>{betDisplay}</strong
+			>
+		</button>
+		<button
+			class="hud-control bet-step-btn"
+			disabled={!canIncrease}
+			onclick={increaseBet}
+			aria-label={social ? t('Increase play amount') : t('Increase bet')}>+</button
+		>
 	</div>
 
 	<button
+		class="hud-control auto-btn"
+		class:active={hasAutoSpin}
+		disabled={stateConfig.jurisdiction?.disabledAutoplay}
+		onclick={toggleAutoSpin}
+		aria-pressed={hasAutoSpin}
+		aria-label={hasAutoSpin ? t('Stop auto play') : t('Auto play')}
+		title={hasAutoSpin ? t('Stop auto play') : t('Auto play')}
+	>
+		<HudIcon name={hasAutoSpin ? 'stop' : 'auto'} />
+		{#if hasAutoSpin}<span class="auto-count">{stateBet.autoSpinsCounter}</span>{/if}
+	</button>
+
+	<button
 		class="spin-circle-btn"
+		class:spinning={!isIdle}
 		disabled={isIdle ? !canAffordBet : stopDisabled || stateConfig.jurisdiction?.disabledSlamstop}
 		onclick={spinOrStop}
 		aria-label={isIdle ? t('Spin') : t('Stop spin')}
@@ -264,329 +402,252 @@
 		<SpinDirection active={!presentation && !isIdle && reelsMoving} />
 		<span class="spin-label" aria-hidden="true">{isIdle ? t('SPIN') : t('STOP')}</span>
 	</button>
-
-	<div class="hud-east">
-		<div class="bet-selector">
-			<button
-				class="bet-step-btn"
-				disabled={!canDecrease}
-				onclick={decreaseBet}
-				aria-label={social ? t('Decrease play amount') : t('Decrease bet')}>−</button
-			>
-			<button
-				class="bet-val-btn"
-				onclick={() => (stateModal.modal = { name: 'betAmountMenu' })}
-				aria-label={social ? t('Choose play amount') : t('Choose bet')}
-			>
-				<small
-					>{betCostMultiplier === 1
-						? social
-							? t('PLAY')
-							: t('BET')
-						: social
-							? t('TOTAL PLAY')
-							: t('TOTAL BET')}</small
-				><strong>{betDisplay}</strong>
-			</button>
-			<button
-				class="bet-step-btn"
-				disabled={!canIncrease}
-				onclick={increaseBet}
-				aria-label={social ? t('Increase play amount') : t('Increase bet')}>+</button
-			>
-		</div>
-		<div class="hud-modes">
-			<button
-				class="hud-mode-btn"
-				class:active={isTurbo}
-				disabled={stateConfig.jurisdiction?.disabledTurbo}
-				onclick={toggleTurbo}
-				aria-pressed={isTurbo}
-				aria-label={t('Turbo')}>{t('TURBO')}</button
-			>
-			<button
-				class="hud-mode-btn"
-				class:active={hasAutoSpin}
-				disabled={stateConfig.jurisdiction?.disabledAutoplay}
-				onclick={toggleAutoSpin}
-				aria-pressed={hasAutoSpin}
-				aria-label={hasAutoSpin ? t('Stop auto play') : t('Auto play')}
-				>{hasAutoSpin ? `${t('STOP')} ${stateBet.autoSpinsCounter}` : t('AUTO PLAY')}</button
-			>
-		</div>
-		<button
-			class="hud-mode-btn sound-btn"
-			class:muted={!soundOn}
-			onclick={toggleSound}
-			aria-pressed={soundOn}
-			aria-label={t('Sound')}
-			title={soundOn ? t('Mute sound') : t('Unmute sound')}
-			>{t('SOUND')}<small class="sound-state">{soundOn ? t('ON') : t('OFF')}</small>
-		</button>
-	</div>
 </div>
 
 <style>
 	.studio-hud-bar,
-	.studio-top-bar {
-		--hud-cream: #fff9eb;
-		--hud-gold: #f6cf73;
-		--hud-line: #b99446;
-		color: var(--hud-cream);
+	.studio-top-bar,
+	.dispenser-hit {
+		color: #f8fafc;
 		font-family: system-ui, sans-serif;
-		font-weight: 750;
 		user-select: none;
 	}
-
 	button {
 		font: inherit;
 		color: inherit;
 		cursor: pointer;
 		touch-action: manipulation;
 	}
-
 	button:focus-visible {
-		outline: 2px solid var(--hud-cream);
+		outline: 2px solid #fff;
 		outline-offset: 3px;
 	}
-
 	button:disabled {
-		opacity: 0.5;
+		opacity: 0.46;
 		cursor: default;
 	}
-
 	.studio-hud-bar {
-		--spin-size: clamp(80px, 6.6vw, 116px);
-		--control-height: clamp(46px, 3.5vw, 58px);
-		--hud-gap: clamp(6px, 0.74vw, 13px);
+		--hud-ink: #292b1c;
+		--hud-surface: #344632;
+		--spin-surface: #396443;
+		--spin-size: clamp(62px, 6vw, 88px);
+		--control: 46px;
+		--gap: clamp(6px, 1vw, 15px);
 		position: fixed;
-		inset-inline-start: max(5vw, env(safe-area-inset-left));
-		inset-inline-end: max(5vw, env(safe-area-inset-right));
-		bottom: calc(var(--practice-browser-inset, 0px) + max(14px, env(safe-area-inset-bottom) + 5px));
-		box-sizing: border-box;
+		inset-inline-start: max(4vw, env(safe-area-inset-left));
+		inset-inline-end: max(4vw, env(safe-area-inset-right));
+		bottom: calc(var(--practice-browser-inset, 0px) + max(9px, env(safe-area-inset-bottom)));
+		margin-inline: auto;
+		max-width: 1160px;
 		z-index: 45;
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) var(--spin-size) minmax(0, 1fr);
-		gap: var(--hud-gap);
-		align-items: center;
-		min-height: clamp(76px, 5.5vw, 95px);
-		padding: 8px clamp(12px, 1.48vw, 24px);
-		border: 3px solid transparent;
-		border-radius: clamp(22px, 2.5vw, 43px);
-		background:
-			linear-gradient(180deg, #32634a, #194832 13%, #123d2b 45%, #0c2e20 84%, #1f4c32) padding-box,
-			linear-gradient(180deg, #fff2b0, #dca54f 26%, #895520 56%, #c99542 84%, #f3d174) border-box;
-		box-shadow:
-			inset 0 0 0 1px #634418,
-			inset 0 2px 0 #f9da8430,
-			0 2px 5px #02150e71;
-	}
-
-	.studio-hud-bar.championship {
-		--hud-line: #d1ac60;
-		--hud-gold: #ffdf8f;
-	}
-
-	.hud-west,
-	.hud-east,
-	.hud-left,
-	.hud-meters,
-	.hud-modes {
-		display: flex;
-		align-items: center;
-		min-width: 0;
-		gap: var(--hud-gap);
-	}
-
-	.hud-left {
-		flex: 0 0 auto;
-	}
-
-	.hud-meters,
-	.hud-modes {
-		flex: 1;
-	}
-
-	.hud-modes .hud-mode-btn {
-		flex: 1 1 0;
-	}
-
-	.hud-east {
-		justify-content: flex-start;
-	}
-
-	.hud-icon-btn,
-	.hud-mode-btn {
 		box-sizing: border-box;
-		border: 1px solid var(--hud-line);
-		background: linear-gradient(180deg, #2b583b, #163d28 37%, #11311f);
-		box-shadow:
-			inset 0 1px #f5d9922b,
-			inset 0 -1px #071d13;
-	}
-
-	.hud-icon-btn,
-	.hud-mode-btn {
-		min-width: clamp(44px, 4.4vw, 74px);
-		min-height: var(--control-height);
-		padding: 0 clamp(6px, 0.65vw, 11px);
-		border-radius: 10px;
-		font-size: clamp(10px, 0.9vw, 15px);
-		white-space: nowrap;
-	}
-
-	.hud-mode-btn.active {
-		background: linear-gradient(155deg, #6c582b, #46381c);
-		border-color: #f3d78a;
-	}
-
-	.sound-btn {
-		margin-inline-start: auto;
 		display: grid;
-		align-content: center;
-		gap: 2px;
+		grid-template-columns: auto auto minmax(0, 1fr) minmax(0, 1.1fr) minmax(155px, 1.2fr) auto var(
+				--spin-size
+			);
+		grid-template-areas: 'turbo menu balance win bet auto spin';
+		align-items: center;
+		gap: var(--gap);
+		padding: 6px clamp(8px, 1.1vw, 17px);
+		color: #fff;
+		background: linear-gradient(#758950, #4a623d);
+		border: 3px solid var(--hud-ink);
+		border-radius: 22px;
+		box-shadow:
+			0 3px #302318,
+			0 6px 12px #17140e80,
+			inset 0 2px #e8c984;
 	}
-
-	.sound-state {
+	.turbo-btn {
+		grid-area: turbo;
+	}
+	.menu-slot {
+		grid-area: menu;
+		position: relative;
+	}
+	.balance-meter {
+		grid-area: balance;
+	}
+	.win-meter {
+		grid-area: win;
+	}
+	.bet-selector {
+		grid-area: bet;
+	}
+	.auto-btn {
+		grid-area: auto;
+	}
+	.spin-circle-btn {
+		grid-area: spin;
+	}
+	.hud-control,
+	.bet-val-btn,
+	.menu-panel button {
+		border: 2px solid #253421;
+		border-radius: 13px;
+		background: linear-gradient(#648653, #3c600e);
+		box-shadow:
+			inset 0 2px #cfdfa66e,
+			0 3px #2c3823;
+	}
+	.hud-control {
+		display: grid;
+		place-items: center;
+		position: relative;
+		width: var(--control);
+		height: var(--control);
+		padding: 0;
+		font-size: clamp(15px, 1.4vw, 20px);
+		color: #fff2ce;
+		text-shadow: 0 1px #26341e;
+	}
+	.hud-control.active {
+		background: #8d5928;
+		border-color: #372b1c;
+		box-shadow:
+			inset 0 2px #ffd78b,
+			0 3px #3a2f1e;
+	}
+	.auto-count {
+		position: absolute;
+		right: 2px;
+		bottom: 2px;
 		font-size: 9px;
+		font-weight: 750;
+		line-height: 1;
+		font-variant-numeric: tabular-nums;
 	}
-
-	.sound-btn.muted .sound-state {
-		color: #ffebbb;
-	}
-
 	.meter-box {
+		min-width: 0;
 		display: grid;
 		align-content: center;
 		gap: 2px;
+		min-height: var(--control);
 		box-sizing: border-box;
-		min-height: var(--control-height);
-		min-width: 0;
-		flex: 1 1 0;
-		padding: 3px clamp(5px, 1vw, 16px);
-		border-radius: 9px;
-		border: 1px solid #81703e80;
-		background: linear-gradient(#092e20, #123a27);
-		box-shadow: inset 0 1px 2px #061e15;
+		padding-inline: clamp(4px, 1vw, 14px);
 		container-type: inline-size;
 	}
-
-	.meter-box:first-child {
-		flex-grow: 1.22;
+	.balance-meter,
+	.win-meter {
+		border: 2px solid #2a3623;
+		border-radius: 11px;
+		background: #293d2d;
+		box-shadow: inset 0 2px #182918;
 	}
-
 	small {
-		color: var(--hud-gold);
-		font-size: clamp(9px, 0.86vw, 14px);
+		color: #f1dfab;
+		font-size: clamp(9px, 0.76vw, 12px);
+		font-weight: 680;
+		letter-spacing: 0.06em;
 		line-height: 1.15;
-		letter-spacing: 0.045em;
 	}
-
 	.meter-val {
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		font-size: 15px;
-		font-size: clamp(8px, calc(153cqi / var(--digits)), 23px);
+		font-size: clamp(9px, calc(147cqi / var(--digits)), 21px);
+		font-weight: 740;
 		font-variant-numeric: tabular-nums;
-		line-height: 1.13;
+		white-space: nowrap;
+		line-height: 1.14;
 	}
-
-	.has-win .win-val {
-		color: #ffdfa1;
-	}
-
 	.bet-selector {
-		display: flex;
-		flex: 0 0 auto;
-		align-items: center;
-		gap: clamp(2px, 0.36vw, 6px);
-	}
-
-	.bet-val-btn,
-	.bet-step-btn {
-		border: 0;
-		background: transparent;
-	}
-
-	.bet-val-btn {
 		display: grid;
-		align-content: center;
-		gap: 2px;
-		min-width: clamp(52px, 5vw, 90px);
-		min-height: var(--control-height);
-		padding: 0 4px;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		gap: 3px;
+		min-width: 0;
 	}
-
-	.bet-val-btn strong {
-		font-size: clamp(12px, 1.3vw, 22px);
-		font-variant-numeric: tabular-nums;
-		white-space: nowrap;
-	}
-
 	.bet-step-btn {
-		width: clamp(34px, 3vw, 49px);
-		height: clamp(34px, 3vw, 49px);
-		padding: 0;
-		border: 1px solid #9f8147;
-		border-radius: 50%;
-		background: linear-gradient(#305e40, #173c28 65%, #10301f);
-		box-shadow: inset 0 1px #ffdd9144;
-		font-size: clamp(18px, 2vw, 32px);
-		line-height: 1;
+		font-size: 23px;
 	}
-
+	.bet-val-btn {
+		text-align: center;
+		padding-inline: 3px;
+		background: #314936;
+	}
 	.spin-circle-btn {
 		position: relative;
 		isolation: isolate;
-		box-sizing: border-box;
 		display: grid;
-		place-items: center;
 		width: var(--spin-size);
 		aspect-ratio: 1;
-		margin-block: -17px;
+		place-items: center;
 		padding: 0;
-		border: 1px solid #684526;
+		border: 3px solid #272d1c;
 		border-radius: 50%;
-		background: linear-gradient(145deg, #fff0b5 10%, #d39c42 42%, #ebc264 72%, #b37b2e);
+		background: radial-gradient(circle at 44% 34%, #6d9854, var(--spin-surface) 72%);
+		box-shadow:
+			0 3px #34291e,
+			inset 0 0 0 2px #f1ca7f;
 	}
-
-	.spin-circle-btn::before {
-		content: '';
-		position: absolute;
-		inset: 5%;
-		z-index: -1;
-		border: 1px solid #74521e;
-		border-radius: inherit;
-		background: radial-gradient(circle at 40% 29%, #24523d, #082a19 77%);
+	.spin-circle-btn.spinning {
+		box-shadow:
+			0 3px #34291e,
+			inset 0 0 0 2px #dce8af;
 	}
-
 	.spin-label {
 		position: absolute;
-		bottom: 1.5%;
+		bottom: 1%;
 		left: 50%;
 		transform: translateX(-50%);
-		padding: 0 6px;
-		border: 1px solid #c59441;
-		border-radius: 5px;
-		background: #143b24;
-		color: #ffdd81;
-		font-size: clamp(8px, 0.78vw, 13px);
-		line-height: 1.3;
-		letter-spacing: 0.08em;
+		padding: 1px 5px;
+		border-radius: 4px;
+		background: var(--spin-surface);
+		font-size: clamp(8px, 0.78vw, 12px);
+		font-weight: 780;
+		letter-spacing: 0.045em;
+		line-height: 1.25;
 	}
-
-	.spin-circle-btn:active:not(:disabled) {
-		box-shadow: inset 0 0 0 2px #f9e2a3;
+	button:active:not(:disabled) {
+		box-shadow: inset 0 0 0 2px #ffffff5e;
 	}
-
 	@media (hover: hover) {
-		button:hover:not(:disabled) {
-			border-color: #ffe1a0;
+		.hud-control:hover:not(:disabled),
+		.bet-val-btn:hover,
+		.menu-panel button:hover {
+			background: #658545;
 		}
 		.spin-circle-btn:hover:not(:disabled) {
-			border-color: #ffe1a0;
+			background: #506f43;
+			box-shadow:
+				0 3px #34291e,
+				inset 0 0 0 2px #ffe3a2;
 		}
+	}
+	.menu-panel {
+		position: absolute;
+		bottom: calc(100% + 13px);
+		left: 0;
+		display: grid;
+		gap: 4px;
+		min-width: 156px;
+		padding: 6px;
+		background: var(--hud-surface);
+		border: 2px solid #292b1c;
+		border-radius: 10px;
+		box-shadow: 0 5px 16px #0006;
+	}
+	.menu-panel button {
+		display: flex;
+		gap: 8px;
+		align-items: center;
+		min-height: 43px;
+		padding: 6px 9px;
+		font-size: 12px;
+		font-weight: 650;
+		text-align: left;
+	}
+	.sound-state {
+		margin-inline-start: auto;
+	}
+	.wager-notice {
+		position: absolute;
+		bottom: calc(100% + 4px);
+		right: 0;
+		max-width: min(320px, 85vw);
+		margin: 0;
+		padding: 6px 10px;
+		color: #fff;
+		background: var(--hud-surface);
+		border-radius: 7px;
+		font-size: 12px;
 	}
 
 	.studio-top-bar {
@@ -596,171 +657,164 @@
 		z-index: 50;
 		display: grid;
 		justify-items: start;
-		gap: clamp(8px, 0.8vw, 10px);
+		gap: 5px;
 		pointer-events: none;
 	}
-
 	.golf-logo {
 		display: block;
 		width: clamp(104px, 11.28vw, 182px);
 		height: auto;
 	}
+	.bonus-shortcut {
+		min-height: 42px;
+		padding: 5px 11px;
+		color: #fff;
+		background: linear-gradient(#775630, #52391f);
+		border: 2px solid #2e2116;
+		border-radius: 12px;
+		box-shadow:
+			inset 0 2px #e2b875,
+			0 2px #2e2116;
+		font-size: 12px;
+		font-weight: 750;
+		letter-spacing: 0.045em;
+		pointer-events: auto;
+	}
+	.bonus-shortcut:not(:disabled) {
+		animation: bonus-nudge 7s 1300ms ease-in-out infinite;
+	}
+	@keyframes bonus-nudge {
+		0%,
+		18%,
+		100% {
+			transform: none;
+		}
+		5% {
+			transform: translateY(-2px) rotate(-3deg);
+		}
+		10% {
+			transform: rotate(2deg);
+		}
+	}
+	.dispenser-hit {
+		position: fixed;
+		z-index: 44;
+		pointer-events: none;
+	}
+	.dispenser-bonus {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		pointer-events: auto;
+	}
+	.dispenser-halo {
+		position: absolute;
+		inset: -14%;
+		width: 128%;
+		height: 128%;
+		pointer-events: none;
+		opacity: 0.86;
+		transition: opacity 180ms ease;
+	}
+	.dispenser-hit:has(.dispenser-bonus:not(:disabled)) .dispenser-halo {
+		animation: dispenser-pulse 7s 1300ms ease-in-out infinite;
+	}
+	@keyframes dispenser-pulse {
+		0%,
+		22%,
+		100% {
+			opacity: 0.86;
+			transform: scale(1);
+		}
+		9% {
+			opacity: 1;
+			transform: scale(1.09);
+		}
+	}
+	.dispenser-hit:has(.dispenser-bonus:focus-visible, .dispenser-bonus:active:not(:disabled))
+		.dispenser-halo {
+		animation: none;
+		opacity: 1;
+	}
+	@media (hover: hover) {
+		.dispenser-hit:has(.dispenser-bonus:hover:not(:disabled)) .dispenser-halo {
+			animation: none;
+			opacity: 1;
+		}
+	}
+	.dispenser-bonus:focus-visible {
+		outline: none;
+		background: rgb(255 224 155 / 12%);
+	}
+	.dispenser-bonus:active:not(:disabled) {
+		background: #19121026;
+		box-shadow: none;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.dispenser-hit:has(.dispenser-bonus:not(:disabled)) .dispenser-halo,
+		.bonus-shortcut:not(:disabled) {
+			animation: none;
+		}
+	}
 
 	@media (max-width: 1080px) {
 		.studio-hud-bar {
-			--spin-size: 76px;
-			inset-inline-start: max(2vw, env(safe-area-inset-left));
-			inset-inline-end: max(2vw, env(safe-area-inset-right));
+			inset-inline-start: max(8px, env(safe-area-inset-left));
+			inset-inline-end: max(8px, env(safe-area-inset-right));
 		}
 	}
-
 	@media (orientation: landscape) and (max-height: 560px) {
 		.studio-hud-bar {
-			--spin-size: 57px;
-			--control-height: 42px;
-			--hud-gap: 4px;
-			inset-inline-start: max(6px, env(safe-area-inset-left));
-			inset-inline-end: max(6px, env(safe-area-inset-right));
+			--spin-size: 48px;
+			--control: 43px;
+			--gap: 5px;
 			bottom: calc(var(--practice-browser-inset, 0px) + max(5px, env(safe-area-inset-bottom)));
-			grid-template-columns: minmax(0, 0.97fr) var(--spin-size) minmax(0, 1.03fr);
-			min-height: 58px;
-			padding: 5px 8px;
-			border-radius: 22px;
+			grid-template-columns:
+				auto auto minmax(0, 1fr) minmax(0, 1.05fr) minmax(118px, 1.15fr)
+				auto var(--spin-size);
+			padding: 4px 6px;
+			border-radius: 10px;
 		}
-
-		.hud-icon-btn,
-		.hud-mode-btn {
-			min-width: 37px;
-			padding-inline: 4px;
-			border-radius: 8px;
-			font-size: 9px;
-		}
-
-		.hud-mode-btn {
-			white-space: normal;
-		}
-
-		.hud-modes .hud-mode-btn {
-			width: 41px;
-		}
-
-		.bet-selector {
-			gap: 2px;
-		}
-
-		.bet-step-btn {
-			width: 28px;
-			height: 38px;
-		}
-
-		.bet-val-btn {
-			min-width: 48px;
-		}
-
-		.meter-box {
-			padding-inline: 4px;
-		}
-
-		.spin-circle-btn {
-			margin-block: -6px;
-		}
-
 		.studio-top-bar {
 			left: max(7px, env(safe-area-inset-left));
 			top: max(6px, env(safe-area-inset-top));
-			gap: 4px;
 		}
-
 		.golf-logo {
 			width: clamp(55px, 10.85vw, 97px);
 		}
+		.bonus-shortcut {
+			min-height: 34px;
+			font-size: 11px;
+		}
 	}
-
 	@media (orientation: portrait) and (max-width: 620px) {
 		.studio-hud-bar {
-			--spin-size: 64px;
-			--control-height: 44px;
-			--hud-gap: 4px;
+			--spin-size: 56px;
+			--control: 44px;
+			--gap: 4px;
 			inset-inline-start: max(6px, env(safe-area-inset-left));
 			inset-inline-end: max(6px, env(safe-area-inset-right));
 			bottom: calc(
 				var(--practice-browser-inset, 0px) + var(--practice-hud-lift, 0px) +
-					max(6px, env(safe-area-inset-bottom))
+					max(16px, env(safe-area-inset-bottom) + 10px)
 			);
-			grid-template-columns: 44px 44px minmax(0, 1.15fr) minmax(0, 1fr) 44px;
-			grid-template-areas: 'menu info balance win sound' 'play play play play play';
-			padding: 5px 6px;
-			border-radius: 18px;
+			grid-template-columns: 44px 44px minmax(0, 1fr) 44px var(--spin-size);
+			grid-template-areas: 'menu balance balance win win' 'turbo bet bet auto spin';
+			padding: 4px;
 		}
-		.hud-west,
-		.hud-left,
-		.hud-meters,
-		.hud-east {
-			display: contents;
-		}
-		.menu-btn {
-			grid-area: menu;
-		}
-		.info-btn {
-			grid-area: info;
-		}
-		.meter-box:first-child {
-			grid-area: balance;
-		}
-		.meter-box:last-child {
-			grid-area: win;
-		}
-		.meter-box {
-			padding-inline: 4px;
-		}
-		.meter-val {
-			font-size: clamp(8px, calc(156cqi / var(--digits)), 15px);
-		}
-
-		.bet-selector,
-		.spin-circle-btn,
-		.hud-modes {
-			grid-area: play;
-		}
-		.bet-selector {
-			justify-self: start;
-			gap: 1px;
-		}
-		.hud-modes {
-			justify-self: end;
-		}
-		.hud-modes .hud-mode-btn {
-			flex: 0 1 auto;
-		}
-		.hud-icon-btn,
-		.hud-mode-btn {
-			min-width: 44px;
-			padding-inline: 4px;
-			border-radius: 8px;
-			font-size: 9px;
-			white-space: normal;
-		}
-		.sound-btn {
-			grid-area: sound;
-			width: 100%;
-			margin: 0;
-		}
-		.bet-step-btn {
-			width: clamp(34px, calc((100vw - 251px) / 2), 44px);
-			height: 44px;
+		.balance-meter,
+		.win-meter {
+			padding-inline: 10px;
 		}
 		.bet-val-btn {
-			min-width: clamp(39px, 11vw, 55px);
-			padding: 0 1px;
+			padding-inline: 1px;
 		}
-		.bet-val-btn strong {
-			font-size: clamp(10px, 3vw, 14px);
+		.meter-val {
+			font-size: clamp(8px, calc(148cqi / var(--digits)), 16px);
 		}
-		.spin-circle-btn {
-			justify-self: center;
-			margin-block: 0;
-		}
-
 		.studio-top-bar {
 			left: max(7px, env(safe-area-inset-left));
 			right: max(7px, env(safe-area-inset-right));
@@ -768,176 +822,50 @@
 			display: flex;
 			align-items: center;
 			justify-content: space-between;
-			gap: 5px;
-		}
-		.golf-logo {
-			width: auto;
-			height: 54px;
 		}
 	}
-
 	@media (orientation: portrait) and (max-width: 350px) {
-		.hud-modes .hud-mode-btn {
-			width: 46px;
-			padding-inline: 2px;
-			font-size: 8px;
+		.golf-logo {
+			width: 88px;
+		}
+		.bet-val-btn .meter-val {
+			white-space: normal;
 			overflow-wrap: anywhere;
 		}
-
-		.studio-hud-bar {
-			grid-template-columns: 44px 44px minmax(0, 1.08fr) minmax(0, 1fr);
-			grid-template-areas: 'menu info balance win' 'play play play play';
-		}
-
-		.sound-btn {
-			position: fixed;
-			top: calc(max(6px, env(safe-area-inset-top)) + 5px);
-			right: calc(max(7px, env(safe-area-inset-right)) + 85px);
-			width: 44px;
-		}
 	}
-	.wager-notice {
-		position: absolute;
-		inset-inline: 12px;
-		bottom: 100%;
-		width: max-content;
-		max-width: calc(100% - 24px);
-		margin: 0 auto 4px;
-		padding: 3px 8px;
-		background: #143626;
-		border-radius: 6px;
-		color: #fff3c5;
-		font-size: 12px;
-		text-align: center;
-	}
-
 	@media (orientation: landscape) and (max-width: 520px) {
 		.studio-hud-bar {
-			--spin-size: 48px;
-			--control-height: 30px;
-			grid-template-columns: 33px 33px minmax(0, 1fr) var(--spin-size) minmax(0, 1fr) 39px;
-			grid-template-areas: 'menu info bet spin modes sound';
-			gap: 3px;
-			padding: 3px 6px;
-			border-radius: 14px;
+			--spin-size: 42px;
+			--control: 34px;
+			--gap: 4px;
+			grid-template-columns: 31px 31px minmax(0, 1fr) minmax(0, 1fr) 31px var(--spin-size);
+			grid-template-areas: 'turbo menu balance win auto spin' 'turbo menu bet bet auto spin';
+			grid-template-rows: 27px 28px;
 		}
-		.hud-west,
-		.hud-left,
-		.hud-meters,
-		.hud-east {
-			display: contents;
-		}
-		.menu-btn {
-			grid-area: menu;
-		}
-		.info-btn {
-			grid-area: info;
-		}
-		.sound-btn {
-			grid-area: sound;
-			margin: 0;
-		}
-		.bet-selector {
-			grid-area: bet;
-			justify-content: center;
-		}
-		.spin-circle-btn {
-			grid-area: spin;
-			justify-self: center;
-			margin: 0;
-		}
-		.hud-modes {
-			grid-area: modes;
-			justify-content: center;
-		}
-		.hud-icon-btn {
-			min-width: 0;
-		}
-		.bet-val-btn {
-			min-width: 42px;
-		}
-		.bet-step-btn {
-			height: 29px;
-			width: 24px;
+		.hud-control {
+			width: 31px;
 		}
 		.meter-box {
-			position: absolute;
-			bottom: calc(100% + 5px);
-			box-sizing: border-box;
-			width: min(26vw, 105px);
-			min-height: 33px;
-			background: #16452d;
-		}
-		.meter-box:first-child {
-			left: 0;
-		}
-		.meter-box:last-child {
-			right: 0;
+			min-height: 26px;
+			padding-inline: 4px;
 		}
 		.meter-val {
-			font-size: clamp(8px, calc(135cqi / var(--digits)), 12px);
+			font-size: clamp(8px, calc(144cqi / var(--digits)), 13px);
 		}
-	}
-	.bonus-shortcut,
-	.dispenser-bonus span {
-		color: #fff0bc;
-		background: linear-gradient(#2b5a3d, #102e22);
-		border: 1px solid #dfb86a;
-		box-shadow: inset 0 0 0 1px #284631;
-		border-radius: 8px;
-		padding: 5px 9px;
-		letter-spacing: 0.055em;
-		font:
-			800 clamp(10px, 1.05vw, 15px) system-ui,
-			sans-serif;
-	}
-	.bonus-shortcut {
-		pointer-events: auto;
-		min-height: 42px;
-	}
-	.dispenser-bonus {
-		position: fixed;
-		z-index: 44;
-		border: 0;
-		background: transparent;
-		display: grid;
-		place-items: end center;
-		padding: 0 0 9%;
-		clip-path: polygon(
-			42% 0,
-			60% 0,
-			63% 9%,
-			78% 14%,
-			88% 26%,
-			96% 45%,
-			100% 55%,
-			98% 94%,
-			91% 100%,
-			8% 100%,
-			2% 94%,
-			1% 56%,
-			5% 44%,
-			12% 25%,
-			23% 15%,
-			39% 9%
-		);
-		box-sizing: border-box;
-		touch-action: manipulation;
-	}
-	.dispenser-bonus span {
-		position: absolute;
-		bottom: 8%;
-	}
-	.dispenser-bonus:focus-visible span,
-	.dispenser-bonus:hover:not(:disabled) span {
-		background: #387248;
-		outline: 2px solid #fff1b4;
-		outline-offset: 2px;
-	}
-	@media (orientation: landscape) and (max-height: 560px) {
-		.bonus-shortcut {
-			min-height: 29px;
-			padding: 3px 7px;
+		small {
+			font-size: 8px;
+		}
+		.bet-step-btn {
+			height: 27px;
+			width: 33px;
+			font-size: 18px;
+		}
+		.menu-panel {
+			bottom: calc(100% + 17px);
+			left: -34px;
+		}
+		.menu-panel button {
+			min-height: 30px;
 		}
 	}
 </style>

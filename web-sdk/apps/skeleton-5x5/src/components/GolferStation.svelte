@@ -1,13 +1,17 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onDestroy, onMount, untrack } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { Container, PIXI } from 'pixi-svelte';
 	import { getContext } from '../game/context';
+	import { getStationGeometry } from '../game/golferStation';
 	import { PRACTICE_ART } from '../game/practiceLayout';
 	import type { PracticeLighting } from '../game/practiceLighting';
 	import { PRACTICE_PLANES } from '../game/practicePlanes';
-	import { flightPose, SHOT, smooth, teeExtension } from '../game/practiceShot';
+	import { flightPose, SHOT, TEE_REFILL, smooth, teeExtension } from '../game/practiceShot';
 	import { studioTexture } from '../game/studioVisuals';
 	import GolferBreathing from './GolferBreathing.svelte';
+	import { createGolferHit, loadGolferHit, type GolferHit } from '../game/golferHit';
+	import { HIT_CONTACT_MS, HIT_END_MS } from '../game/hitSoftTiming';
 	import ScenerySprite from './ScenerySprite.svelte';
 
 	type Props = {
@@ -19,9 +23,11 @@
 		native: boolean;
 		warm: boolean;
 		shot: number;
+		entryStartedAt: number;
 	};
-	const { x, floor, maxWidth, maxHeight, lighting, native, warm, shot }: Props = $props();
-	const { stateApp } = getContext();
+	const { x, floor, maxWidth, maxHeight, lighting, native, warm, shot, entryStartedAt }: Props =
+		$props();
+	const { stateApp, eventEmitter } = getContext();
 	const assets = stateApp.loadedAssets;
 	const golfer = studioTexture(assets, 'golfer-address');
 	const ball = studioTexture(assets, 'golf-ball');
@@ -31,6 +37,7 @@
 
 	// The socket hides the lower shaft. The cropped view shares the original GPU texture.
 	const exposedTee = new PIXI.Texture({
+		dynamic: true,
 		source: tee.source,
 		frame: new PIXI.Rectangle(
 			tee.frame.x,
@@ -41,68 +48,118 @@
 	});
 	onDestroy(() => exposedTee.destroy(false));
 
-	// Station coordinates use the golfer texture's native pixels, with the sole on y=0.
-	const height = golfer.height;
-	const golferTop = -height * PRACTICE_ART.golfer.shoes;
-	const driverFace = {
-		x: golfer.width * PRACTICE_ART.golfer.driverFaceX,
-		y: golferTop + height * PRACTICE_ART.golfer.driverFaceY,
-	};
-	const ballWidth = height * 0.059;
-	const ballHeight = (ballWidth * ball.height) / ball.width;
-	const socketWidth = ballWidth * 1.79;
-	const socketHeight = (socketWidth * socket.height) / socket.width;
-	const teeWidth = ballWidth * 0.74;
-	const teeHeight = (teeWidth * exposedTee.height) / exposedTee.width;
-	const socketCenter = { x: driverFace.x + ballWidth * 0.59, y: driverFace.y + height * 0.052 };
-	const ballContact = {
-		x: socketCenter.x,
-		y: socketCenter.y - teeHeight + ((teeWidth * tee.height) / tee.width) * PRACTICE_ART.tee.seat,
-	};
-	const stationWidth = socketCenter.x + socketWidth * (1 - PRACTICE_ART.socket.holeX);
-	const scale = $derived(Math.max(0, Math.min(maxWidth / stationWidth, maxHeight / height)));
+	// Local coordinates share the shoe line at y=0 and one shaft axis.
+	const station = getStationGeometry(golfer, ball, socket, tee);
+	const {
+		height,
+		top: golferTop,
+		socketCenter,
+		socketWidth,
+		socketHeight,
+		teeWidth,
+		teeHeight,
+		ballWidth,
+		ballHeight,
+		ballSeat,
+		ballCenter,
+	} = station;
+	const scale = $derived(station.scale(maxWidth, maxHeight));
 	const projection = $derived(native ? { x, y: floor, scale } : undefined);
-	let time = $state(-1);
-	const afterImpact = $derived(time - SHOT.impact);
+	const reduced = new MediaQuery('(prefers-reduced-motion: reduce)');
+	let hit = $state.raw<GolferHit>();
+	let hitTime = $state(-1);
+	let entry = $state(false);
+	let startedAt = -1;
+	let lastShot = untrack(() => shot);
+	let lastEntry = -1;
+
+	function stop() {
+		startedAt = -1;
+		hitTime = -1;
+	}
+
+	function start(timestamp: number, towardDispenser: boolean) {
+		if (!hit || reduced.current || document.hidden) return;
+		entry = towardDispenser;
+		startedAt = timestamp;
+		hitTime = Math.max(0, performance.now() - timestamp);
+	}
+
+	eventEmitter.subscribeOnMount({ bet: stop });
+	onMount(() => {
+		let disposed = false;
+		void loadGolferHit()
+			.then((textures) => {
+				if (!disposed) hit = createGolferHit(textures);
+			})
+			.catch((error) => console.error('Could not load the approved golfer artwork', error));
+		const ticker = stateApp.pixiApplication?.ticker;
+		const draw = () => {
+			if (startedAt < 0) return;
+			const elapsed = performance.now() - startedAt;
+			if (elapsed > HIT_END_MS) stop();
+			else hitTime = elapsed;
+		};
+		const checkVisibility = () => {
+			if (document.hidden) stop();
+		};
+		ticker?.add(draw, undefined, PIXI.UPDATE_PRIORITY.HIGH + 1);
+		document.addEventListener('visibilitychange', checkVisibility);
+		return () => {
+			disposed = true;
+			ticker?.remove(draw);
+			document.removeEventListener('visibilitychange', checkVisibility);
+			hit?.destroy();
+		};
+	});
+
+	$effect(() => {
+		if (shot === lastShot) return;
+		lastShot = shot;
+		untrack(() => {
+			if (entryStartedAt < 0) start(performance.now(), false);
+		});
+	});
+	$effect(() => {
+		if (entryStartedAt < 0 || lastEntry === entryStartedAt) return;
+		lastEntry = entryStartedAt;
+		untrack(() => start(entryStartedAt, true));
+	});
+	$effect(() => {
+		if (reduced.current) stop();
+	});
+
+	const afterImpact = $derived(hitTime < 0 ? -1 : hitTime - HIT_CONTACT_MS);
 	const extension = $derived(teeExtension(afterImpact));
-	const reloadBall = $derived(afterImpact < 0 || afterImpact >= SHOT.teeDown + 85);
-	const inFlight = $derived(afterImpact >= 0 && afterImpact < SHOT.flight);
+	const reloadBall = $derived(afterImpact < 0 || afterImpact >= TEE_REFILL);
+	const inFlight = $derived(!entry && afterImpact >= 0 && afterImpact < SHOT.flight);
 	const flying = $derived(
 		inFlight
 			? flightPose(
 					afterImpact / SHOT.flight,
 					socketCenter.x,
-					ballContact.y - ballHeight / 2,
+					ballCenter,
 					socketCenter.x - Math.min(height * 0.28, socketCenter.x * 0.52),
 					golferTop + height * 0.52,
 					height,
 				)
 			: undefined,
 	);
+	const teePixelScale = {
+		x: teeWidth / tee.frame.width,
+		y: teeHeight / (tee.frame.height * PRACTICE_ART.tee.exposed),
+	};
 	const crop = $derived(Math.max(0.001, extension));
 	$effect(() => {
 		exposedTee.frame.height = tee.frame.height * PRACTICE_ART.tee.exposed * crop;
-		exposedTee.updateUvs();
+		exposedTee.update();
 	});
 </script>
 
 <Container {x} y={floor} {scale} zIndex={PRACTICE_PLANES.props} label="GolferStation">
 	{@render shoeShadow(0.45, 0.953, 0.31, 'Rear shoe contact shadow')}
 	{@render shoeShadow(0.141, 0.99, 0.32, 'Front shoe contact shadow')}
-	<GolferBreathing
-		{shot}
-		contactX={socketCenter.x - ballWidth / 2 - driverFace.x}
-		contactY={ballContact.y - ballHeight / 2 - driverFace.y}
-		onShotFrame={(value) => (time = value)}
-		{native}
-		{warm}
-		{x}
-		y={floor}
-		{scale}
-		texture={golfer}
-		top={golferTop}
-		tint={lighting.scenery}
-	/>
+
 	<ScenerySprite
 		{native}
 		{projection}
@@ -121,6 +178,7 @@
 		{native}
 		{projection}
 		texture={exposedTee}
+		textureScale={teePixelScale}
 		asset="retractable-tee"
 		{warm}
 		cropHeight={PRACTICE_ART.tee.exposed * crop}
@@ -142,13 +200,14 @@
 		label="Ball on tee"
 		tint={lighting.scenery}
 		anchor={{ x: 0.5, y: 1 }}
-		x={ballContact.x}
-		y={ballContact.y + teeHeight * (1 - extension)}
+		x={socketCenter.x}
+		y={ballSeat + teeHeight * (1 - extension)}
 		visible={reloadBall && extension > 0.02}
-		alpha={afterImpact < 0 ? 1 : smooth((afterImpact - SHOT.teeDown - 85) / 190)}
+		alpha={afterImpact < 0 ? 1 : smooth((afterImpact - TEE_REFILL) / 190)}
 		width={ballWidth}
 		height={ballHeight}
 	/>
+	<GolferBreathing {hit} {hitTime} {native} {warm} {x} y={floor} {scale} tint={lighting.scenery} />
 </Container>
 
 {#if flying}

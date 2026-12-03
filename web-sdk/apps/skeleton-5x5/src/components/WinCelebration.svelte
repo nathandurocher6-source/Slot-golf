@@ -9,7 +9,7 @@
 	import { stateBet } from 'state-shared';
 	import { getContext } from '../game/context';
 	import { getFrameOnScreen, studioTexture } from '../game/studioVisuals';
-	import { formatRoundUnits } from '../game/roundDisplay.svelte';
+	import { formatRoundPayout } from '../game/roundDisplay.svelte';
 	import { WIN_PRESENTATION, type WinTier } from '../game/winPresentation';
 	import StudioCard from './StudioCard.svelte';
 	import ScreenSprite from './ScreenSprite.svelte';
@@ -41,7 +41,7 @@
 	let fadeTimer: ReturnType<typeof setTimeout>;
 
 	const formatted = $derived(
-		formatRoundUnits(Math.round((skipped ? 1 : count.current) * payoutUnits)),
+		formatRoundPayout(Math.round((skipped ? 1 : count.current) * payoutUnits)),
 	);
 	const banner = $derived(
 		theme.banner && practiceLocale() === 'en' ? studioTexture(assets, theme.banner) : undefined,

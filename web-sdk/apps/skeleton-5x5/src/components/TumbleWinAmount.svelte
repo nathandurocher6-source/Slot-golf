@@ -49,6 +49,7 @@
 	function hide() {
 		animation?.abort();
 		animation = undefined;
+		void displayed.set(displayed.current, { duration: 0 });
 		show = false;
 	}
 

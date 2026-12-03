@@ -1,5 +1,6 @@
 {
 	"BONUS": ["BONUS", "BONO"],
+	"Open bonus options": ["Ouvrir les options de bonus", "Abrir las opciones de bono"],
 	"CONFIRM BONUS": ["CONFIRMER LE BONUS", "CONFIRMAR BONO"],
 	"CLOSE": ["FERMER", "CERRAR"],
 	"BASE BET": ["MISE DE BASE", "APUESTA BASE"],
@@ -100,8 +101,15 @@
 	"FREE SPINS TRIGGERED": ["TOURS GRATUITS DÉCLENCHÉS", "GIROS GRATIS ACTIVADOS"],
 	"BONUS BUY": ["ACHAT DE BONUS", "COMPRA DE BONO"],
 	"TAP TO PLAY": ["TOUCHEZ POUR JOUER", "TOCA PARA JUGAR"],
+	"Connecting…": ["Connexion…", "Conectando…"],
+	"Loading assets…": ["Chargement des ressources…", "Cargando recursos…"],
+	"Initializing game…": ["Initialisation du jeu…", "Inicializando el juego…"],
 	"LOADING": ["CHARGEMENT", "CARGANDO"],
 	"Loading {name}": ["Chargement de {name}", "Cargando {name}"],
+	"Could not load the game resources.": [
+		"Impossible de charger les ressources du jeu.",
+		"No se pudieron cargar los recursos del juego."
+	],
 	"RELOAD": ["RECHARGER", "RECARGAR"],
 	"Could not start the local game.": [
 		"Le jeu local n’a pas pu démarrer.",
@@ -298,9 +306,9 @@
 		"BONUS ouvre le menu des options. Sur ordinateur, utilisez le distributeur de balles. Vérifiez le coût et confirmez votre choix, ou désactivez l’option Caddie sur sa carte.",
 		"BONO abre el menú de opciones. En ordenador, usa el dispensador de bolas. Comprueba el coste y confirma la opción, o desactiva la opción Caddie desde su tarjeta."
 	],
-	"{menu} opens settings, including sound levels. {sound} switches the game audio on or off.": [
-		"{menu} ouvre les paramètres, dont les volumes. {sound} active ou coupe l’audio du jeu.",
-		"{menu} abre los ajustes, incluido el volumen. {sound} activa o desactiva el audio del juego."
+	"{menu} gives access to the rules, settings and audio. {sound} switches the game audio on or off.": [
+		"{menu} donne accès aux règles, aux paramètres et au son. {sound} active ou coupe l’audio du jeu.",
+		"{menu} da acceso a las reglas, los ajustes y el audio. {sound} activa o desactiva el audio del juego."
 	],
 	"INFO opens these rules and symbol values. Select × or press Escape to close the panel.": [
 		"INFO ouvre les règles et les valeurs des symboles. Sélectionnez × ou appuyez sur Échap pour fermer le panneau.",

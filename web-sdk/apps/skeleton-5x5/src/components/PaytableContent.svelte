@@ -421,7 +421,7 @@
 						</li>
 						<li>
 							{t(
-								'{menu} opens settings, including sound levels. {sound} switches the game audio on or off.',
+								'{menu} gives access to the rules, settings and audio. {sound} switches the game audio on or off.',
 								{ menu: t('MENU'), sound: t('SOUND') },
 							)}
 						</li>

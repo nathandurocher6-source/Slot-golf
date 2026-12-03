@@ -38,3 +38,13 @@ test('localized decimals keep Engine currency labels and full micro-unit precisi
 	assert.equal(formatMoneyUnits(10_000_000, 'JPY', 'fr-FR'), '¥10');
 	assert.equal(formatMoneyUnits(10_000_000, 'USDT', 'es-ES'), '10,00 USDT');
 });
+
+test('payout presentation rounds every numeric sample to two localized decimals', () => {
+	assert.equal(formatMoneyUnits(12_345_679, 'USD', 'en-US', 2), '$12.35');
+	assert.equal(formatMoneyUnits(124_100_000, 'USD', 'en-US', 2), '$124.10');
+	assert.equal(formatMoneyUnits(1_500_000_000, 'USD', 'en-US', 2), '$1,500.00');
+	assert.equal(formatMoneyUnits(12_345_679, 'EUR', 'fr-FR', 2), '€12,35');
+	assert.equal(formatMoneyUnits(12_345_679, 'XSC', 'es-ES', 2), '12,35 SC');
+	assert.equal(formatMoneyUnits(12_345_679, 'BTC', 'en-US', 2), '12.35 BTC');
+	assert.equal(formatMoneyUnits(12_345_679, 'BTC', 'en-US'), '12.345679 BTC');
+});

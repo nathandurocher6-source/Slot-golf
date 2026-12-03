@@ -1,0 +1,7 @@
+name: Practice Panic - Golfer HIT V2
+logs:
+  file: build/rive.log
+  problems: build/problems.log
+push:
+  projectId: 2071147
+  fileId: 2763096

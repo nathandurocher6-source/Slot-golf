@@ -1,3 +1,4 @@
+import { DISPENSER_ART } from './dispenserArt';
 import { GOLF_FRAME_PANEL } from './golfAssets';
 
 type Screen = { width: number; height: number };
@@ -162,12 +163,19 @@ export function getPracticeLayout(screen: Screen) {
 }
 
 export function getDispenserPlacement(layout: ReturnType<typeof getPracticeLayout>) {
+	// Keep the V7.3 height budget and ground anchor with the new art's true aspect ratio.
+	const aspect = DISPENSER_ART.width / DISPENSER_ART.height;
 	const width = Math.max(
 		0,
-		Math.min(
-			layout.dispenser.maxHeight * (694 / 960),
-			layout.dispenser.right - layout.dispenser.left,
-		),
+		Math.min(layout.dispenser.maxHeight * aspect, layout.dispenser.right - layout.dispenser.left),
 	);
-	return { width, height: width * (960 / 694), right: layout.dispenser.right, floor: layout.floor };
+	const height = width / aspect;
+	const { right } = layout.dispenser;
+	return {
+		width,
+		height,
+		right,
+		left: right - width,
+		top: layout.floor - height * DISPENSER_ART.anchorY,
+	};
 }

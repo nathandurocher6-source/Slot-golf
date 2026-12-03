@@ -7,7 +7,7 @@
 	import { Container } from 'pixi-svelte';
 	import { OnHotkey } from 'components-shared';
 	import { stateBet } from 'state-shared';
-	import { formatBookReturn, formatRoundUnits, roundDisplay } from '../game/roundDisplay.svelte';
+	import { formatBookReturn, formatRoundPayout, roundDisplay } from '../game/roundDisplay.svelte';
 	import { getContext } from '../game/context';
 	import { getFrameOnScreen } from '../game/studioVisuals';
 	import ScreenSprite from './ScreenSprite.svelte';
@@ -83,7 +83,7 @@
 		value={type === 'intro'
 			? `${amount}`
 			: roundDisplay.receipt
-				? formatRoundUnits(roundDisplay.receipt.payout)
+				? formatRoundPayout(roundDisplay.receipt.payout)
 				: formatBookReturn(amount)}
 		detail={t(type === 'intro' ? 'WITH PROGRESSIVE MULTIPLIERS' : (detail ?? 'TOTAL ROUND RETURN'))}
 		prompt={t('TAP TO CONTINUE')}

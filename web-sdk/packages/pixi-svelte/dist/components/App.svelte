@@ -7,7 +7,7 @@
 	import InitialiseParent from './InitialiseParent.svelte';
 	import AssetsLoader from './AssetsLoader.svelte';
 
-	type Props = { children: Snippet };
+	type Props = { children: Snippet; trackPreload?: boolean };
 
 	const props: Props = $props();
 	const context = getContextApp();
@@ -18,7 +18,7 @@
 
 <InitialiseApplication>
 	<InitialiseParent>
-		<AssetsLoader>
+		<AssetsLoader trackPreload={props.trackPreload}>
 			{@render props.children()}
 		</AssetsLoader>
 	</InitialiseParent>

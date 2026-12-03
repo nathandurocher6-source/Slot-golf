@@ -1,12 +1,6 @@
 <script lang="ts" module>
-	export type RawWin = {
-		win: number;
-		mult: number;
-		result: number;
-		reel: number;
-		row: number;
-	};
-	export type Win = RawWin & { oncomplete: () => void };
+	import type { ClusterWinDisplay } from '../game/clusterWinDisplay';
+	export type Win = ClusterWinDisplay & { oncomplete: () => void };
 </script>
 
 <script lang="ts">
@@ -28,7 +22,7 @@
 	const scale = new Tween(0.3);
 	let show = $state(true);
 
-	const PILL_WIDTH = $derived(props.win.result >= 10000 ? 104 : 88);
+	const PILL_WIDTH = $derived(props.win.amount >= 10000 ? 104 : 88);
 	const PILL_HEIGHT = 30;
 
 	let isCompleted = false;
@@ -41,7 +35,7 @@
 
 	onMount(async () => {
 		const timeScale = stateBetDerived.timeScale() || 1;
-		const totalDuration = (SECOND * (props.win.result > 100 ? 0.82 : 0.53)) / timeScale;
+		const totalDuration = (SECOND * (props.win.longAnimation ? 0.82 : 0.53)) / timeScale;
 
 		// Pop-in scale animation
 		scale.set(1.28, { duration: 110 / timeScale, easing: backOut }).then(() => {
@@ -69,6 +63,7 @@
 		y={SYMBOL_SIZE * (props.win.row - 0.5) + y.current}
 		scale={{ x: scale.current, y: scale.current }}
 		zIndex={150}
+		label="Cluster return"
 	>
 		<BaseSprite
 			texture={PIXI.Texture.WHITE}
@@ -80,7 +75,7 @@
 		/>
 		<StudioText
 			y={1}
-			text={formatBookReturn(props.win.result)}
+			text={formatBookReturn(props.win.amount)}
 			size={15}
 			maxWidth={PILL_WIDTH * 0.83}
 			tint={0xffea79}

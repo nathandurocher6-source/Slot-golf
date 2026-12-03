@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createGolferBreathing } from '../src/game/golferBreathing.ts';
-import { flightPose, SHOT, swing, teeExtension } from '../src/game/practiceShot.ts';
+import {
+	flightPose,
+	SHOT,
+	SHOT_END,
+	TEE_REFILL,
+	swing,
+	teeExtension,
+} from '../src/game/practiceShot.ts';
 
 const width = 925;
 const height = 1342;
@@ -67,6 +74,10 @@ test('the ball shrinks into the fairway while the tee retracts and reloads', () 
 	assert.deepEqual(finish, { x: 280, y: 400, scale: 0.12, alpha: 0 });
 	assert.equal(teeExtension(0), 1);
 	assert.equal(teeExtension(SHOT.teeDown), 0);
-	assert.ok(teeExtension(500) > 0 && teeExtension(500) < 1);
-	assert.equal(teeExtension(SHOT.teeUp), 1);
+	assert.equal(TEE_REFILL - SHOT.teeDown, 500);
+	assert.equal(teeExtension(TEE_REFILL - 1), 0);
+	assert.equal(teeExtension(TEE_REFILL), 0);
+	assert.ok(teeExtension(TEE_REFILL + 100) > 0 && teeExtension(TEE_REFILL + 100) < 1);
+	assert.equal(teeExtension(SHOT_END - SHOT.impact), 1);
+	assert.ok(SHOT_END > SHOT.recovery);
 });

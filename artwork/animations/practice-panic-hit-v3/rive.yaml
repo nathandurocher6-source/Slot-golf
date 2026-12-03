@@ -1,0 +1,8 @@
+name: Practice Panic - Golfer HIT V3
+main: HIT V3 - Motion study
+logs:
+  file: build/rive.log
+  problems: build/problems.log
+push:
+  projectId: 2071147
+  fileId: 2765499

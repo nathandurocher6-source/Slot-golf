@@ -6,7 +6,7 @@
 	import { getProcessed } from '../assetLoad';
 	import type { LoadedAssets, RawAsset } from '../types';
 
-	type Props = { children: Snippet };
+	type Props = { children: Snippet; trackPreload?: boolean };
 
 	const props: Props = $props();
 	const context = getContextApp();
@@ -46,8 +46,16 @@
 					const { type, src } = context.stateApp.assets![key];
 					const loadSrc =
 						type === 'spine' ? Object.values(src).filter((item) => typeof item === 'string') : src;
-					const rawAsset = await PIXI.Assets.load<RawAsset>(loadSrc, onProgress);
+					const rawAsset = await PIXI.Assets.load<RawAsset>(
+						loadSrc,
+						props.trackPreload ? undefined : onProgress,
+					);
 					const processed = getProcessed({ key, rawAsset, type, src });
+					if (props.trackPreload) {
+						counter++;
+						context.stateApp.loadingProgress =
+							(counter / (preAssetNameList.length + assetNameList.length)) * 100;
+					}
 					return processed;
 				} catch (error) {
 					console.error(error);

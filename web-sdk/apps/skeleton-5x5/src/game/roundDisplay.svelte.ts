@@ -77,13 +77,17 @@ export function beginRoundDisplay(bet: Bet & { costMultiplier?: number }) {
 	};
 }
 
-export function formatRoundUnits(units: number) {
+function roundLocale() {
 	const locale = practiceLocale();
-	return formatMoneyUnits(
-		units,
-		stateBet.currency,
-		locale === 'en' ? 'en-US' : locale === 'fr' ? 'fr-FR' : 'es-ES',
-	);
+	return locale === 'en' ? 'en-US' : locale === 'fr' ? 'fr-FR' : 'es-ES';
+}
+
+export function formatRoundUnits(units: number) {
+	return formatMoneyUnits(units, stateBet.currency, roundLocale());
+}
+
+export function formatRoundPayout(units: number) {
+	return formatMoneyUnits(units, stateBet.currency, roundLocale(), 2);
 }
 
 export function bookDisplayUnits(amount: number) {
@@ -93,5 +97,5 @@ export function bookDisplayUnits(amount: number) {
 
 export function formatBookReturn(amount: number) {
 	if (stateUrlDerived.replay() && !roundDisplay.receipt?.base) return `×${amount / 100}`;
-	return formatRoundUnits(bookDisplayUnits(amount));
+	return formatRoundPayout(bookDisplayUnits(amount));
 }

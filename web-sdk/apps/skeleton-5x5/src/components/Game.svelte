@@ -13,6 +13,7 @@
 	import { GameVersion, Modals } from 'components-ui-html';
 
 	import { getContext } from '../game/context';
+	import { t } from '../i18n/practiceI18n';
 	import { golfAssetUrl } from '../game/golfAssets';
 	import { getPracticeLighting } from '../game/practiceLighting';
 	import EnableSound from './EnableSound.svelte';
@@ -39,10 +40,27 @@
 	import HudStudio from './HudStudio.svelte';
 	import PremiumBonus from './PremiumBonus.svelte';
 
+	const {
+		allowEnter = true,
+		onprogress = () => {},
+		onloaderror = () => {},
+		oninitialize = () => {},
+	}: {
+		allowEnter?: boolean;
+		onprogress?: (value: number) => void;
+		onloaderror?: () => void;
+		oninitialize?: () => void;
+	} = $props();
 	const context = getContext();
 	const replay = $derived(stateUrlDerived.replay());
 	let bonusCard = $state<BonusCard>();
 	let winVisible = $state(false);
+	let entryTime = $state(-1);
+	let entryStartedAt = $state(-1);
+	let entrySunset = $state(false);
+	let entryFade = $state(0);
+	let transition: { skip: () => void };
+	const entryActive = $derived(entryTime >= 0);
 	const freeSpins = $derived(context.stateGame.gameType === 'freegame');
 	const championship = $derived(freeSpins || bonusCard !== undefined);
 	const presenting = $derived(bonusCard !== undefined || winVisible);
@@ -56,13 +74,20 @@
 	const lighting = $derived(getPracticeLighting(sunset.current));
 
 	$effect(() => {
-		void sunset.set(championship ? 1 : 0, {
-			duration: reduceMotion.current ? 0 : 420,
+		void sunset.set(championship || entrySunset ? 1 : 0, {
+			duration: reduceMotion.current ? 0 : entrySunset ? entryFade : 420,
 			easing: cubicInOut,
 		});
 	});
 
-	onMount(() => (context.stateLayout.showLoadingScreen = true));
+	$effect(() => {
+		if (championship && entrySunset) entrySunset = false;
+	});
+
+	onMount(() => {
+		context.stateLayout.showLoadingScreen = true;
+		oninitialize();
+	});
 
 	context.eventEmitter.subscribeOnMount({
 		buyBonusConfirm: () => {
@@ -75,7 +100,7 @@
 	{#if !replay}<link rel="preload" as="image" href={golfAssetUrl('spin-ball-24')} />{/if}
 </svelte:head>
 
-<App>
+<App trackPreload>
 	<PracticeViewport />
 	<EnableSound />
 	<EnableHotkey guardSpace />
@@ -83,17 +108,39 @@
 	<EnablePixiExtension />
 
 	<Background sunset={sunset.current} native={nativeScenery} />
-	<Transition />
+	<Transition
+		bind:this={transition}
+		onEntryFrame={(time, startedAt) => {
+			entryTime = time;
+			entryStartedAt = startedAt;
+		}}
+		onEntryReveal={(duration) => {
+			entryFade = duration;
+			entrySunset = true;
+		}}
+	/>
 
 	{#if context.stateLayout.showLoadingScreen}
 		<LoadingScreen
 			{nativeScenery}
+			{allowEnter}
+			{onprogress}
+			onerror={onloaderror}
 			autoEnter={replay}
 			onloaded={() => (context.stateLayout.showLoadingScreen = false)}
 		/>
 	{:else}
-		<PracticeStage {lighting} native={nativeScenery} warm={sunset.current > 0.5} />
-		<AmbientBirds sunset={sunset.current} />
+		<PracticeStage
+			{lighting}
+			{entryTime}
+			{entryStartedAt}
+			native={nativeScenery}
+			warm={sunset.current > 0.5}
+		/>
+		<AmbientBirds
+			sunset={sunset.current}
+			bonus={(championship || entrySunset) && sunset.current > 0.12}
+		/>
 		<RoundPresentation bind:bonusCard bind:winVisible />
 		{#if !replay}<ResumeBet />{/if}
 		<!--
@@ -134,7 +181,14 @@
 	{#if replay}
 		<ReplayControls />
 	{:else}
-		<HudStudio {championship} presentation={presenting} />
+		<div inert={entryActive}>
+			<HudStudio {championship} {entryTime} presentation={presenting} />
+		</div>
+		{#if entryActive}
+			<button type="button" class="skip-entry" onclick={() => transition?.skip()}>
+				{t('TAP TO SKIP')}
+			</button>
+		{/if}
 	{/if}
 {/if}
 
@@ -154,7 +208,39 @@
 	{/snippet}
 </Modals>
 
+<svelte:window
+	onkeydown={(event) => {
+		if (entryActive && event.key === 'Escape') {
+			event.preventDefault();
+			transition?.skip();
+		}
+	}}
+/>
+
 <style>
+	.skip-entry {
+		position: fixed;
+		z-index: 50;
+		inset-inline-end: max(10px, env(safe-area-inset-right));
+		bottom: max(10px, env(safe-area-inset-bottom));
+		min-height: 42px;
+		padding: 5px 12px;
+		border-radius: 8px;
+		border: 1px solid #c8a461;
+		background: #17382b;
+		color: #fff0bd;
+		font:
+			700 12px system-ui,
+			sans-serif;
+		cursor: pointer;
+	}
+	@media (max-height: 250px) {
+		.skip-entry {
+			min-height: 30px;
+			font-size: 10px;
+		}
+	}
+
 	:global(:root) {
 		--practice-safe-top: env(safe-area-inset-top, 0px);
 		--practice-safe-right: env(safe-area-inset-right, 0px);

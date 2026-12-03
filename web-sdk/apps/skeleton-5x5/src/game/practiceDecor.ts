@@ -8,6 +8,9 @@ const sceneAssets = [
 	'practice-platform-light',
 	'golfer-address',
 	'ball-dispenser',
+	'dispenser-cracked',
+	'dispenser-broken',
+	'dispenser-lid',
 	'tee-socket',
 	'retractable-tee',
 ];

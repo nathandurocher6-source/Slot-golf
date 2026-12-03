@@ -10,6 +10,8 @@ const golfTextures = [
 	'practice-contact-shadow',
 	'practice-reel-recess',
 	'practice-ambient-birds',
+	'dispenser-glass',
+	'golf-ball-close',
 	'win',
 	'big-win',
 	'mega-win',

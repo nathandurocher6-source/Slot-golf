@@ -9,7 +9,9 @@
 	import { branding } from '../game/branding';
 	import { storeModeCosts } from '../game/roundDisplay.svelte';
 	import { practiceLocale, practiceMessages, t } from '../i18n/practiceI18n';
-	import StudioIntro from '../components/StudioIntro.svelte';
+	import StudioIntroAuthored from '../components/StudioIntroAuthored.svelte';
+	import StudioIntroRive from '../components/StudioIntroRive.svelte';
+	import { riveTestBuild } from '../game/practiceRive';
 	import { normalizeCurrency } from 'utils-shared/formatMoney';
 
 	type Props = { children: Snippet };
@@ -21,13 +23,33 @@
 	let launchReady = $state(false);
 	let local = $state(false);
 	let connectionError = $state('');
+	let startupChecked = $state(false);
 	let studioIntro = $state(false);
+	let authenticated = $state(false);
+	let preparation = $state(0);
+	const measuringAssets = $derived(
+		authenticated && !!stateApp.pixiApplication && stateApp.loadingProgress < 100,
+	);
+	const loadingLabel = $derived(
+		!authenticated
+			? t('Connecting…')
+			: measuringAssets
+				? t('Loading assets…')
+				: t('Initializing game…'),
+	);
+	$effect(() => {
+		if (!launchReady || connectionError || preparation >= 1) return;
+		const error = authenticated
+			? 'Could not load the game resources.'
+			: 'Could not reach the game service. Reload to check your round.';
+		const timeout = window.setTimeout(() => (connectionError = error), 30000);
+		return () => window.clearTimeout(timeout);
+	});
 	onMount(() => {
 		const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		studioIntro = !reduced && !stateUrlDerived.replay();
-		const timer = studioIntro ? setTimeout(() => (studioIntro = false), 1790) : undefined;
+		startupChecked = true;
 		void initialize();
-		return () => clearTimeout(timer);
 	});
 
 	async function initialize() {
@@ -58,12 +80,8 @@
 	});
 </script>
 
-<svelte:head>
-	{#if studioIntro}<link rel="preload" as="image" href={branding.studio.logo} />{/if}
-</svelte:head>
-
 <GlobalStyle>
-	{#if launchReady}
+	{#if launchReady && !connectionError}
 		<Authenticate
 			strict
 			allowLocal={local}
@@ -76,28 +94,46 @@
 				else stateBet.activeBetModeKey = 'base';
 			}}
 		>
-			<Game />
+			<Game
+				oninitialize={() => (authenticated = true)}
+				allowEnter={!studioIntro && !connectionError}
+				onprogress={(value) => (preparation = value)}
+				onloaderror={() => (connectionError = 'Could not load the game resources.')}
+			/>
 		</Authenticate>
 	{/if}
 </GlobalStyle>
 
-{#if connectionError}
+{#if startupChecked && !studioIntro && connectionError}
 	<section class="clubhouse-loading failure" role="alert">
 		<img src={branding.logo} alt={branding.title} />
 		<p>{t(connectionError)}</p>
 		<button onclick={() => window.location.reload()}>{t('RELOAD')}</button>
 	</section>
-{:else if studioIntro}
-	<StudioIntro />
-{:else if !stateApp.loaded}
-	<div
-		class="clubhouse-loading"
-		role="status"
-		aria-label={t('Loading {name}', { name: branding.title })}
-	>
-		{#if launchReady}<img src={branding.logo} alt={branding.title} />{/if}
-		<span></span>
+{:else if startupChecked && !studioIntro && preparation < 1}
+	<div class="clubhouse-loading" aria-label={t('Loading {name}', { name: branding.title })}>
+		<img src={branding.logo} alt={branding.title} />
+		<div
+			class="progress"
+			class:indeterminate={!measuringAssets}
+			role="progressbar"
+			aria-label={loadingLabel}
+			aria-valuemin={0}
+			aria-valuemax={100}
+			aria-valuenow={measuringAssets ? Math.floor(stateApp.loadingProgress) : undefined}
+		>
+			<span style:width={measuringAssets ? `${stateApp.loadingProgress}%` : '38%'}></span>
+		</div>
+		<p class="loading-status" role="status">{loadingLabel}</p>
 	</div>
+{/if}
+
+{#if studioIntro}
+	{#if riveTestBuild}
+		<StudioIntroRive ondone={() => (studioIntro = false)} />
+	{:else}
+		<StudioIntroAuthored ondone={() => (studioIntro = false)} />
+	{/if}
 {/if}
 
 {@render props.children()}
@@ -115,7 +151,10 @@
 		pointer-events: none;
 	}
 	.clubhouse-loading img {
-		width: min(72vw, 420px, 93vh);
+		width: min(76vw, 490px, 112dvh);
+		max-height: 60dvh;
+		object-fit: contain;
+		animation: game-mark-in 410ms cubic-bezier(0.18, 0.8, 0.32, 1) both;
 	}
 	.failure {
 		color: white;
@@ -138,26 +177,57 @@
 		cursor: pointer;
 	}
 
-	.clubhouse-loading span {
-		width: 66px;
-		height: 4px;
-		border-radius: 8px;
-		background: #ffd465;
-		transform-origin: left;
-		animation: loading 1s ease-in-out infinite alternate;
+	.progress {
+		box-sizing: border-box;
+		width: min(48vw, 272px);
+		height: 7px;
+		overflow: hidden;
+		border: 1px solid #cba565;
+		border-radius: 100px;
+		background: #173b2c;
+		box-shadow: inset 0 1px 2px #121e12;
 	}
-	@keyframes loading {
+	.progress span {
+		display: block;
+		height: 100%;
+		border-radius: inherit;
+		background: linear-gradient(#f6df99, #ba8c42);
+		transition: width 150ms ease-out;
+	}
+	.loading-status {
+		margin: -6px 0 0;
+		color: #fff5d8;
+		font:
+			650 13px system-ui,
+			sans-serif;
+	}
+	.indeterminate span {
+		animation: connecting 1.15s ease-in-out infinite alternate;
+	}
+	@keyframes connecting {
 		from {
-			transform: scaleX(0.26);
-			opacity: 0.55;
+			transform: translateX(-45%);
 		}
 		to {
-			transform: scaleX(1);
+			transform: translateX(206%);
+		}
+	}
+	@keyframes game-mark-in {
+		from {
+			transform: translateY(3px) scale(0.97);
+			opacity: 0;
+		}
+		to {
+			transform: translateY(0) scale(1);
 			opacity: 1;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.clubhouse-loading span {
+		.clubhouse-loading img {
+			animation: none;
+		}
+		.progress span {
+			transition: none;
 			animation: none;
 		}
 	}

@@ -5,8 +5,12 @@ export const SHOT = {
 	recovery: 1240,
 	flight: 690,
 	teeDown: 310,
-	teeUp: 660,
+	teeHold: 500,
+	teeRise: 330,
 } as const;
+
+export const TEE_REFILL = SHOT.teeDown + SHOT.teeHold;
+export const SHOT_END = Math.max(SHOT.recovery, SHOT.impact + TEE_REFILL + SHOT.teeRise);
 
 export const smooth = (t: number) => {
 	const p = Math.max(0, Math.min(1, t));
@@ -39,7 +43,7 @@ export function strikeMix(time: number) {
 export function teeExtension(afterImpact: number) {
 	if (afterImpact < 0) return 1;
 	if (afterImpact < SHOT.teeDown) return 1 - smooth(afterImpact / SHOT.teeDown);
-	return smooth((afterImpact - SHOT.teeDown - 85) / (SHOT.teeUp - SHOT.teeDown - 85));
+	return smooth((afterImpact - TEE_REFILL) / SHOT.teeRise);
 }
 
 export function flightPose(

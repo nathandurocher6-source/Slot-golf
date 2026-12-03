@@ -1,0 +1,242 @@
+<Rive version="1" kind="fragment">
+    <!-- Reference space is the V7.4 925x1342 texture, inset by (65,42). -->
+    <Artboard width="1152" height="1430" name="Practice Panic! - HIT" id="0:2"
+              styleId="0:14" viewModelId="0:80" viewModelInstanceId="0:81" defaultStateMachineId="0:30">
+        <LayoutComponentStyle id="0:14"/>
+        <Event name="BALL_IMPACT" id="0:3"/>
+        <Shape x="455" y="530" name="Preview click area" id="0:4">
+            <Rectangle width="490" height="780" id="0:95"/>
+            <Fill id="0:96"><SolidColor colorValue="01000000" id="0:97"/></Fill>
+        </Shape>
+        <Node x="65" y="42" name="V7.4 station reference" id="0:5">
+            <!-- A shared shoulder pivot keeps both hands and the driver rigidly registered. -->
+            <Node x="303" y="377" name="Shoulders - hands and rigid driver" id="0:6">
+                <Image assetId="0:92" originX="0" originY="0"
+                       x="-91.7" y="-84.5" scaleX="0.38532" scaleY="0.38532" rotation="0.002"
+                       name="Right arm and bare hand" id="0:7">
+                    <ClippingShape sourceId="0:15" id="0:98"/>
+                </Image>
+                <!-- The second sheet already contains the lower grip down to the shaft. -->
+                <Shape name="Grip overlap mask" id="0:15">
+                    <PointsPath isClosed="true" isClockwise="true" id="0:99">
+                        <StraightVertex x="-360" y="-470" id="0:100"/>
+                        <StraightVertex x="735" y="-470" id="0:101"/>
+                        <StraightVertex x="735" y="425" id="0:102"/>
+                        <StraightVertex x="253" y="441" radius="3" id="0:103"/>
+                        <StraightVertex x="192" y="449" radius="4" id="0:104"/>
+                        <StraightVertex x="168" y="466" radius="5" id="0:105"/>
+                        <StraightVertex x="-360" y="505" id="0:106"/>
+                    </PointsPath>
+                </Shape>
+                <Image assetId="0:93" originX="0" originY="0"
+                       x="-328.21" y="-416.47" scaleX="0.95587" scaleY="0.95587" rotation="-0.02067"
+                       name="Left arm, glove and driver" id="0:8"/>
+            </Node>
+            <Node x="214" y="583" name="Pelvis pivot - torso, belt and head" id="0:9">
+                <Image assetId="0:91" originX="0" originY="0"
+                       x="-49" y="-654" scaleX="0.44669" scaleY="0.44669" rotation="0.2475"
+                       name="Torso" id="0:10">
+                    <ClippingShape sourceId="0:11" id="0:107"/>
+                </Image>
+                <!-- Follow the reference shoulder profile to occlude the duplicate sleeve. -->
+                <Shape name="Shirt overlap mask" id="0:11">
+                    <PointsPath isClosed="true" isClockwise="true" id="0:108">
+                        <StraightVertex x="40" y="-610" id="0:109"/>
+                        <StraightVertex x="760" y="-610" id="0:110"/>
+                        <StraightVertex x="760" y="100" id="0:111"/>
+                        <StraightVertex x="-160" y="100" id="0:112"/>
+                        <StraightVertex x="-126" y="-49" id="0:113"/>
+                        <StraightVertex x="-98" y="-105" radius="12" id="0:114"/>
+                        <StraightVertex x="-47" y="-150" radius="18" id="0:115"/>
+                        <StraightVertex x="-4" y="-193" radius="24" id="0:116"/>
+                        <StraightVertex x="23" y="-228" radius="30" id="0:117"/>
+                        <StraightVertex x="46" y="-280" radius="21" id="0:118"/>
+                        <StraightVertex x="66" y="-337" radius="19" id="0:119"/>
+                        <StraightVertex x="105" y="-368" radius="14" id="0:120"/>
+                        <StraightVertex x="46" y="-392" id="0:121"/>
+                    </PointsPath>
+                </Shape>
+            </Node>
+            <Image assetId="0:94" originX="0" originY="0"
+                   x="-75.32" y="-139.14" scaleX="1.03107" scaleY="1.03107" rotation="-0.01644"
+                   name="Anchored trousers and shoes" id="0:12">
+                <ClippingShape sourceId="0:13" id="0:122"/>
+            </Image>
+            <Shape name="Waist overlap mask" id="0:13">
+                <PointsPath isClosed="true" isClockwise="true" id="0:123">
+                    <StraightVertex x="-20" y="585" id="0:124"/>
+                    <StraightVertex x="93" y="545" radius="9" id="0:125"/>
+                    <StraightVertex x="166" y="570" radius="10" id="0:126"/>
+                    <StraightVertex x="275" y="591" radius="8" id="0:127"/>
+                    <StraightVertex x="405" y="575" radius="9" id="0:128"/>
+                    <StraightVertex x="960" y="575" id="0:129"/>
+                    <StraightVertex x="960" y="1410" id="0:130"/>
+                    <StraightVertex x="-20" y="1410" id="0:131"/>
+                </PointsPath>
+            </Shape>
+        </Node>
+
+        <StateMachine name="Practice HIT" id="0:30">
+            <StateMachineListenerSingle targetId="0:4" listenerTypeValue="click" name="HIT" id="0:132">
+                <ListenerViewModelChange id="0:133">
+                    <BindablePropertyBoolean propertyValue="true" id="0:134">
+                        <DataBindContext sourcePathIds="0:80-0:82" propertyKey="634" direction="true" id="0:135"/>
+                    </BindablePropertyBoolean>
+                </ListenerViewModelChange>
+            </StateMachineListenerSingle>
+            <StateMachineLayer name="Stroke" id="0:31">
+                <AnyState x="15" y="-120" id="0:136"/>
+                <ExitState x="420" y="-120" id="0:137"/>
+                <EntryState x="0" y="0" id="0:138"><StateTransition stateToId="0:32" id="0:139"/></EntryState>
+                <AnimationState x="180" y="0" animationId="0:40" id="0:32">
+                    <StateTransition stateToId="0:33" id="0:140">
+                        <TransitionViewModelCondition id="0:141">
+                            <TransitionPropertyViewModelComparator id="0:142">
+                                <BindablePropertyBoolean id="0:143"><DataBindContext sourcePathIds="0:80-0:82" propertyKey="634" id="0:144"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true" id="0:145"/>
+                        </TransitionViewModelCondition>
+                        <TransitionViewModelCondition opValue="greaterThanOrEqual" id="0:146">
+                            <TransitionPropertyViewModelComparator id="0:147">
+                                <BindablePropertyNumber id="0:148"><DataBindContext sourcePathIds="0:80-0:83" propertyKey="636" id="0:149"/></BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="0.85" id="0:150"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="0:34" id="0:151">
+                        <TransitionViewModelCondition id="0:152">
+                            <TransitionPropertyViewModelComparator id="0:153">
+                                <BindablePropertyBoolean id="0:154"><DataBindContext sourcePathIds="0:80-0:82" propertyKey="634" id="0:155"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true" id="0:156"/>
+                        </TransitionViewModelCondition>
+                        <TransitionViewModelCondition opValue="lessThan" id="0:157">
+                            <TransitionPropertyViewModelComparator id="0:158">
+                                <BindablePropertyNumber id="0:159"><DataBindContext sourcePathIds="0:80-0:83" propertyKey="636" id="0:160"/></BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="0.85" id="0:161"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState x="400" y="0" animationId="0:41" reset="true" id="0:33">
+                    <StateTransition stateToId="0:32" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100" id="0:162">
+                        <ListenerViewModelChange id="0:163">
+                            <BindablePropertyBoolean propertyValue="false" id="0:164">
+                                <DataBindContext sourcePathIds="0:80-0:82" propertyKey="634" direction="true" id="0:165"/>
+                            </BindablePropertyBoolean>
+                        </ListenerViewModelChange>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState x="400" y="140" animationId="0:42" reset="true" id="0:34">
+                    <StateTransition stateToId="0:32" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100" id="0:166">
+                        <ListenerViewModelChange id="0:167">
+                            <BindablePropertyBoolean propertyValue="false" id="0:168">
+                                <DataBindContext sourcePathIds="0:80-0:82" propertyKey="634" direction="true" id="0:169"/>
+                            </BindablePropertyBoolean>
+                        </ListenerViewModelChange>
+                    </StateTransition>
+                </AnimationState>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <LinearAnimation fps="60" duration="1" name="Address" id="0:40"/>
+        <!-- Anticipation 0–16, impact 25, follow-through 42, settle at 78. -->
+        <LinearAnimation fps="60" duration="78" name="HIT" id="0:41">
+            <KeyedObject objectId="0:6" id="0:170">
+                <KeyedProperty property="rotation" id="0:171">
+                    <KeyFrameDouble frame="0" value="0" interpolationType="cubic" id="0:172"><CubicEaseInterpolator x1="0.35" y1="0" x2="0.6" y2="1" id="0:173"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="16" value="0.1" interpolationType="cubic" id="0:174"><CubicEaseInterpolator x1="0.55" y1="0" x2="0.88" y2="0.61" id="0:175"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="25" value="-0.022" interpolationType="cubic" id="0:176"><CubicEaseInterpolator x1="0.12" y1="0.28" x2="0.46" y2="1" id="0:177"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="42" value="-0.143" interpolationType="cubic" id="0:178"><CubicEaseInterpolator x1="0.31" y1="0" x2="0.39" y2="1.12" id="0:179"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="78" value="0" id="0:180"/>
+                </KeyedProperty>
+                <KeyedProperty property="x" id="0:181">
+                    <KeyFrameDouble frame="0" value="303" interpolationType="linear" id="0:182"/>
+                    <KeyFrameDouble frame="16" value="292" interpolationType="linear" id="0:183"/>
+                    <KeyFrameDouble frame="25" value="292" interpolationType="linear" id="0:184"/>
+                    <KeyFrameDouble frame="42" value="313" interpolationType="cubic" id="0:185"><CubicEaseInterpolator id="0:186"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="78" value="303" id="0:187"/>
+                </KeyedProperty>
+                <KeyedProperty property="y" id="0:188">
+                    <KeyFrameDouble frame="0" value="377" interpolationType="linear" id="0:189"/>
+                    <KeyFrameDouble frame="16" value="367" interpolationType="linear" id="0:190"/>
+                    <KeyFrameDouble frame="25" value="387" interpolationType="linear" id="0:191"/>
+                    <KeyFrameDouble frame="42" value="390" interpolationType="cubic" id="0:192"><CubicEaseInterpolator id="0:193"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="78" value="377" id="0:194"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:9" id="0:195">
+                <KeyedProperty property="rotation" id="0:196">
+                    <KeyFrameDouble frame="0" value="0" interpolationType="cubic" id="0:197"><CubicEaseInterpolator id="0:198"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="16" value="-0.034" interpolationType="linear" id="0:199"/>
+                    <KeyFrameDouble frame="25" value="0.014" interpolationType="linear" id="0:200"/>
+                    <KeyFrameDouble frame="39" value="0.047" interpolationType="cubic" id="0:201"><CubicEaseInterpolator x1="0.29" y1="0" x2="0.58" y2="1.12" id="0:202"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="78" value="0" id="0:203"/>
+                </KeyedProperty>
+                <KeyedProperty property="x" id="0:204">
+                    <KeyFrameDouble frame="0" value="214" interpolationType="cubic" id="0:205"><CubicEaseInterpolator id="0:206"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="16" value="204" interpolationType="linear" id="0:207"/>
+                    <KeyFrameDouble frame="25" value="215" interpolationType="linear" id="0:208"/>
+                    <KeyFrameDouble frame="39" value="223" interpolationType="cubic" id="0:209"><CubicEaseInterpolator id="0:210"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="78" value="214" id="0:211"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:3" id="0:212"><KeyedProperty property="trigger" id="0:213"><KeyFrameCallback frame="25" id="0:214"/></KeyedProperty></KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation fps="60" duration="78" name="HIT · compact" id="0:42">
+            <KeyedObject objectId="0:6" id="0:215">
+                <KeyedProperty property="rotation" id="0:216">
+                    <KeyFrameDouble frame="0" value="0" interpolationType="cubic" id="0:217"><CubicEaseInterpolator id="0:218"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="16" value="0.064" interpolationType="cubic" id="0:219"><CubicEaseInterpolator x1="0.46" y1="0" x2="0.88" y2="0.67" id="0:220"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="25" value="-0.022" interpolationType="cubic" id="0:221"><CubicEaseInterpolator x1="0.18" y1="0.32" x2="0.51" y2="1" id="0:222"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="42" value="-0.092" interpolationType="cubic" id="0:223"><CubicEaseInterpolator x1="0.31" y1="0" x2="0.39" y2="1.10" id="0:224"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="78" value="0" id="0:225"/>
+                </KeyedProperty>
+                <KeyedProperty property="x" id="0:226">
+                    <KeyFrameDouble frame="0" value="303" interpolationType="linear" id="0:227"/>
+                    <KeyFrameDouble frame="16" value="297" interpolationType="linear" id="0:228"/>
+                    <KeyFrameDouble frame="25" value="292" interpolationType="linear" id="0:229"/>
+                    <KeyFrameDouble frame="42" value="309" interpolationType="cubic" id="0:230"><CubicEaseInterpolator id="0:231"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="78" value="303" id="0:232"/>
+                </KeyedProperty>
+                <KeyedProperty property="y" id="0:233">
+                    <KeyFrameDouble frame="0" value="377" interpolationType="linear" id="0:234"/>
+                    <KeyFrameDouble frame="16" value="371" interpolationType="linear" id="0:235"/>
+                    <KeyFrameDouble frame="25" value="387" interpolationType="linear" id="0:236"/>
+                    <KeyFrameDouble frame="42" value="384" interpolationType="cubic" id="0:237"><CubicEaseInterpolator id="0:238"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="78" value="377" id="0:239"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:9" id="0:240">
+                <KeyedProperty property="rotation" id="0:241">
+                    <KeyFrameDouble frame="0" value="0" interpolationType="cubic" id="0:242"><CubicEaseInterpolator id="0:243"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="16" value="-0.023" interpolationType="linear" id="0:244"/>
+                    <KeyFrameDouble frame="25" value="0.014" interpolationType="linear" id="0:245"/>
+                    <KeyFrameDouble frame="39" value="0.031" interpolationType="cubic" id="0:246"><CubicEaseInterpolator id="0:247"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="78" value="0" id="0:248"/>
+                </KeyedProperty>
+                <KeyedProperty property="x" id="0:249">
+                    <KeyFrameDouble frame="0" value="214" interpolationType="linear" id="0:250"/>
+                    <KeyFrameDouble frame="16" value="208" interpolationType="linear" id="0:251"/>
+                    <KeyFrameDouble frame="25" value="215" interpolationType="linear" id="0:252"/>
+                    <KeyFrameDouble frame="39" value="220" interpolationType="cubic" id="0:253"><CubicEaseInterpolator id="0:254"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="78" value="214" id="0:255"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:3" id="0:256"><KeyedProperty property="trigger" id="0:257"><KeyFrameCallback frame="25" id="0:258"/></KeyedProperty></KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+
+    <ViewModel defaultInstanceId="0:81" name="PracticeStroke" id="0:80">
+        <ViewModelPropertyBoolean name="hit" id="0:82"/>
+        <ViewModelPropertyNumber name="amplitude" id="0:83"/>
+        <ViewModelInstance exports="true" name="Default" id="0:81">
+            <ViewModelInstanceBoolean viewModelPropertyId="0:82" propertyValue="false" id="0:259"/>
+            <ViewModelInstanceNumber viewModelPropertyId="0:83" propertyValue="1" id="0:260"/>
+        </ViewModelInstance>
+    </ViewModel>
+    <ImageAsset file="../../../web-sdk/apps/skeleton-5x5/static/assets/birdie-breakout/animation /torso.png" name="Torso" id="0:91"/>
+    <ImageAsset file="../../../web-sdk/apps/skeleton-5x5/static/assets/birdie-breakout/animation /arm_right.png" name="Right arm" id="0:92"/>
+    <ImageAsset file="../../../web-sdk/apps/skeleton-5x5/static/assets/birdie-breakout/animation /arm_left_driver.png" name="Left arm and driver" id="0:93"/>
+    <ImageAsset file="../../../web-sdk/apps/skeleton-5x5/static/assets/birdie-breakout/animation /lower_body.png" name="Lower body" id="0:94"/>
+</Rive>

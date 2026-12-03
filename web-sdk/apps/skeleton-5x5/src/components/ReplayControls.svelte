@@ -3,7 +3,12 @@
 	import { stateBet, stateBetDerived, stateSound } from 'state-shared';
 	import { t } from '../i18n/practiceI18n';
 	import { getContext } from '../game/context';
-	import { beginRoundDisplay, formatRoundUnits, roundDisplay } from '../game/roundDisplay.svelte';
+	import {
+		beginRoundDisplay,
+		formatRoundPayout,
+		formatRoundUnits,
+		roundDisplay,
+	} from '../game/roundDisplay.svelte';
 	import type { Bet } from '../game/typesBookEvent';
 
 	const context = getContext();
@@ -56,7 +61,7 @@
 			{#if roundDisplay.settled}
 				<span
 					>{t('RETURN')}
-					<strong>{shown ? formatRoundUnits(shown.payout) : '—'}</strong>
+					<strong>{shown ? formatRoundPayout(shown.payout) : '—'}</strong>
 				</span>
 				{#if replay.payoutMultiplier !== undefined}
 					<span

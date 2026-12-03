@@ -103,11 +103,20 @@ export function createGolferBreathing(width: number, height: number) {
 		positions,
 		uvs,
 		indices,
-		pose(time: number, shotTime = -1, contactX = 0, contactY = 0, strength = 1, idle = 0) {
+		pose(
+			time: number,
+			shotTime = -1,
+			contactX = 0,
+			contactY = 0,
+			strength = 1,
+			idle = 0,
+			amplitude = 1,
+			misHit = false,
+		) {
 			const breath = (1 - Math.cos((2 * Math.PI * time) / BREATH_DURATION)) / 2;
 			const blend = strikeMix(shotTime) * strength;
-			const push = swing(shotTime) * strength;
-			const counter = idle * (1 - blend);
+			const push = swing(shotTime) * strength * amplitude * (misHit ? 1.13 : 1);
+			const counter = idle * amplitude * (1 - blend);
 			const weight = counter * (Math.sin(time * 0.00075) + 0.23 * Math.sin(time * 0.00115));
 			const waggle = counter * (0.5 - 0.5 * Math.cos(time * 0.00197));
 			const angle = waggle * 0.029 - push * 0.088 - blend * 0.016;
@@ -118,7 +127,10 @@ export function createGolferBreathing(width: number, height: number) {
 			const impactX = gripX + (faceX - gripX) * impactCos - (faceY - gripY) * impactSin;
 			const impactY = gripY + (faceX - gripX) * impactSin + (faceY - gripY) * impactCos;
 			const shiftX = blend * (faceX + contactX - impactX) + push * width * 0.006;
-			const shiftY = blend * (faceY + contactY - impactY) - waggle * height * 0.003;
+			const shiftY =
+				blend * (faceY + contactY - impactY) -
+				waggle * height * 0.003 +
+				(misHit ? Math.max(0, push) * height * 0.009 : 0);
 			const headAngle = weight * 0.013 + push * 0.018;
 			const headSin = Math.sin(headAngle);
 			const headCos = Math.cos(headAngle);

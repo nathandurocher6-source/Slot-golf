@@ -18,12 +18,18 @@ export function normalizeCurrency(value: string, fallback = 'USD') {
 	return /^[A-Z]{3,5}$/.test(code) ? code : fallback;
 }
 
-export function formatMoneyUnits(units: number, currency: string, locale = 'en-US') {
+export function formatMoneyUnits(
+	units: number,
+	currency: string,
+	locale = 'en-US',
+	fixedDecimals?: number,
+) {
 	if (!Number.isFinite(units)) return '—';
 	const code = normalizeCurrency(currency);
 	const known = formats[code];
 	const decimals = known?.[1] ?? 0;
-	const key = locale + ':' + (known ? 'number:' + decimals : code);
+	const key =
+		locale + ':' + (known ? 'number:' + decimals : code) + ':' + (fixedDecimals ?? 'auto');
 	let formatter = currencyFormatters.get(key);
 	if (!formatter) {
 		if (!known && code.length === 3) {
@@ -31,13 +37,13 @@ export function formatMoneyUnits(units: number, currency: string, locale = 'en-U
 			formatter = new Intl.NumberFormat(locale, {
 				style: 'currency',
 				currency: code,
-				minimumFractionDigits: standard.resolvedOptions().minimumFractionDigits,
-				maximumFractionDigits: 6,
+				minimumFractionDigits: fixedDecimals ?? standard.resolvedOptions().minimumFractionDigits,
+				maximumFractionDigits: fixedDecimals ?? 6,
 			});
 		} else {
 			formatter = new Intl.NumberFormat(locale, {
-				minimumFractionDigits: known ? decimals : 2,
-				maximumFractionDigits: 6,
+				minimumFractionDigits: fixedDecimals ?? (known ? decimals : 2),
+				maximumFractionDigits: fixedDecimals ?? 6,
 			});
 		}
 		currencyFormatters.set(key, formatter);

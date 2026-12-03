@@ -14,6 +14,7 @@ pnpm-lock.yaml.bak
 dist/
 !web-sdk/packages/pixi-svelte/dist/
 build/
+/web-sdk/apps/skeleton-5x5/build-rive-test/
 .turbo/
 storybook-static/
 

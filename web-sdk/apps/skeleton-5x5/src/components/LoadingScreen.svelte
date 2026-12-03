@@ -9,13 +9,24 @@
 	import ScreenSprite from './ScreenSprite.svelte';
 	import StudioText from './StudioText.svelte';
 	import { getPracticeLayout } from '../game/practiceLayout';
-	import { loadPracticeDecor } from '../game/practiceDecor';
+	import { loadPracticeDecor, practiceDecorReady } from '../game/practiceDecor';
+	import { loadGolferHit } from '../game/golferHit';
 
 	const {
 		onloaded,
+		onprogress,
+		onerror,
 		nativeScenery,
+		allowEnter = true,
 		autoEnter = false,
-	}: { onloaded: () => void; nativeScenery: boolean; autoEnter?: boolean } = $props();
+	}: {
+		onloaded: () => void;
+		onprogress: (value: number) => void;
+		onerror: () => void;
+		nativeScenery: boolean;
+		allowEnter?: boolean;
+		autoEnter?: boolean;
+	} = $props();
 	const nativeAssets = new Set([
 		'background',
 		'background-bonus',
@@ -36,27 +47,59 @@
 	let ready = $state(false);
 	let transitioning = $state(false);
 	const enter = async () => {
-		if (!ready || transitioning) return;
+		if (!ready || !allowEnter || transitioning) return;
 		transitioning = true;
 		await context.eventEmitter.broadcastAsync({ type: 'transition' });
 		onloaded();
 	};
 
-	onMount(async () => {
-		prepareSymbolTextures(assets);
-		const labels = warmMultiplierLabels();
-		warmStudioFont();
-		const textures = Object.entries(assets)
-			.filter(([key]) => !nativeScenery || !nativeAssets.has(key))
-			.map(([, asset]) => asset)
-			.filter((asset): asset is PIXI.Texture => asset instanceof PIXI.Texture);
-		try {
-			if (getPracticeLayout(sizes).showDecor) await loadPracticeDecor(context.stateApp);
+	onMount(() => {
+		let active = true;
+		const progress = (value: number) => {
+			if (active) onprogress(value);
+		};
+		async function prepare() {
+			// Preload failures are handled by AssetsLoader, so also verify the
+			// required textures before offering access to the game.
+			const missing = Object.keys(context.stateApp.assets ?? {}).some((key) => !assets[key]);
+			if (missing) throw new Error('Required game assets did not load');
+			const desktop = getPracticeLayout(sizes).showDecor;
+
+			prepareSymbolTextures(assets);
+			const labels = warmMultiplierLabels();
+			warmStudioFont();
+			progress(0.25);
+			if (desktop) {
+				await loadPracticeDecor(context.stateApp);
+				if (!practiceDecorReady(context.stateApp.loadedAssets))
+					throw new Error('Practice art did not load');
+			}
+			progress(0.5);
+			const textures = Object.entries(context.stateApp.loadedAssets)
+				.filter(([key]) => !nativeScenery || !nativeAssets.has(key))
+				.map(([, asset]) => asset)
+				.filter((asset): asset is PIXI.Texture => asset instanceof PIXI.Texture);
 			await context.stateApp.pixiApplication?.renderer.prepare?.upload([...textures, ...labels]);
-		} finally {
+			progress(0.8);
+			if (desktop) {
+				const hitTextures = await loadGolferHit();
+				if (!nativeScenery)
+					await context.stateApp.pixiApplication?.renderer.prepare?.upload(hitTextures);
+			}
+			if (!active) return;
 			ready = true;
-			if (autoEnter) void enter();
+			progress(1);
 		}
+		void prepare().catch(() => {
+			if (active) onerror();
+		});
+		return () => {
+			active = false;
+		};
+	});
+
+	$effect(() => {
+		if (autoEnter && ready && allowEnter) void enter();
 	});
 </script>
 
@@ -64,7 +107,7 @@
 	tint={0x142419}
 	alpha={0.44}
 	zIndex={100}
-	onpress={ready && !transitioning ? enter : undefined}
+	onpress={ready && allowEnter && !transitioning ? enter : undefined}
 />
 <Container x={sizes.width * 0.5} y={sizes.height * 0.47} zIndex={101} eventMode="none">
 	<BaseSprite texture={logo} anchor={0.5} {width} height={(width * logo.height) / logo.width} />
@@ -75,5 +118,5 @@
 		size={Math.min(18, width * 0.056)}
 	/>
 </Container>
-<OnHotkey hotkey="Space" disabled={!ready || transitioning} onpress={enter} />
-<OnHotkey hotkey="Enter" disabled={!ready || transitioning} onpress={enter} />
+<OnHotkey hotkey="Space" disabled={!ready || !allowEnter || transitioning} onpress={enter} />
+<OnHotkey hotkey="Enter" disabled={!ready || !allowEnter || transitioning} onpress={enter} />
